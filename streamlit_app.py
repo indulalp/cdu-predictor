@@ -47,6 +47,7 @@ PHYSICS_SLOPES = {
 
 DEFAULT_RCO_SLOPES = {
     'cot_degc': -0.052,
+    'cot_avg_degc': -0.052,
     'stripping_steam_flow': -0.165,
     'flash_zone_p_kgcm2': 1.150,
     'crude_api': -0.075,
@@ -165,6 +166,7 @@ def init_db():
     
     defaults = [
         ('cot_degc', -0.052),
+        ('cot_avg_degc', -0.052),
         ('stripping_steam_flow', -0.165),
         ('flash_zone_p_kgcm2', 1.150),
         ('crude_api', -0.075),
@@ -195,6 +197,7 @@ def get_calibrated_slopes():
     ''')
     defaults = [
         ('cot_degc', -0.052),
+        ('cot_avg_degc', -0.052),
         ('stripping_steam_flow', -0.165),
         ('flash_zone_p_kgcm2', 1.150),
         ('crude_api', -0.075),
@@ -328,14 +331,7 @@ def softmax(x):
     e_x = np.exp(x - np.max(x, axis=-1, keepdims=True))
     return e_x / np.sum(e_x, axis=-1, keepdims=True)
 
-def predict_yields_with_physics(yield_dict, X_df):
-    scaler = yield_dict['scaler']
-    ml_model = yield_dict['ml_model']
-    linear_reg = yield_dict['linear_reg']
-    flow_targets = yield_dict['flow_targets']
-    baseline_stats = yield_dict['baseline_stats']
-
-    # Strictly align input columns with what the scaler expects
+def align_df_to_scaler(scaler, X_df, baseline_stats):
     if hasattr(scaler, "feature_names_in_"):
         expected_cols = list(scaler.feature_names_in_)
         aligned_df = pd.DataFrame(index=X_df.index)
@@ -343,25 +339,39 @@ def predict_yields_with_physics(yield_dict, X_df):
             if col in X_df.columns:
                 aligned_df[col] = X_df[col]
             else:
-                # Handle space vs underscore or case variations
                 match = [c for c in X_df.columns if c.strip().lower().replace(" ", "_") == col.strip().lower().replace(" ", "_")]
                 if match:
                     aligned_df[col] = X_df[match[0]]
                 else:
                     aligned_df[col] = baseline_stats.get(f'mean_{col}', 0.0)
-        X_eval = aligned_df[expected_cols]
-    else:
-        X_eval = X_df
+        return aligned_df[expected_cols]
+    return X_df
 
+def predict_yields_with_physics(yield_dict, X_df):
+    scaler = yield_dict['scaler']
+    ml_model = yield_dict['ml_model']
+    linear_reg = yield_dict['linear_reg']
+    flow_targets = yield_dict['flow_targets']
+    baseline_stats = yield_dict['baseline_stats']
+
+    X_eval = align_df_to_scaler(scaler, X_df, baseline_stats)
     X_scaled = scaler.transform(X_eval)
     ml_preds = ml_model.predict(X_scaled)
     linear_preds = softmax(linear_reg.predict(X_scaled))
     base_yields = 0.70 * ml_preds + 0.30 * linear_preds
 
-    cot = X_df['cot_degC'].values if 'cot_degC' in X_df else baseline_stats['mean_cot']
-    fzp = X_df['flash_zone_p_kgcm2'].values if 'flash_zone_p_kgcm2' in X_df else baseline_stats['mean_p']
-    steam = X_df['stripping_steam_flow'].values if 'stripping_steam_flow' in X_df else baseline_stats['mean_steam']
-    api = X_df['crude_api'].values if 'crude_api' in X_df else baseline_stats.get('mean_api', 34.0)
+    # Use bulk COT_avg if present in X_eval/X_df, otherwise fall back to cot_degC
+    cot_avg_candidates = [c for c in X_eval.columns if 'cot' in c.lower() and 'avg' in c.lower()]
+    if cot_avg_candidates:
+        cot = X_eval[cot_avg_candidates[0]].values
+    elif 'cot_degC' in X_eval:
+        cot = X_eval['cot_degC'].values
+    else:
+        cot = baseline_stats['mean_cot']
+
+    fzp = X_eval['flash_zone_p_kgcm2'].values if 'flash_zone_p_kgcm2' in X_eval else baseline_stats['mean_p']
+    steam = X_eval['stripping_steam_flow'].values if 'stripping_steam_flow' in X_eval else baseline_stats['mean_steam']
+    api = X_eval['crude_api'].values if 'crude_api' in X_eval else baseline_stats.get('mean_api', 34.0)
 
     delta_severity = (
         (cot - baseline_stats['mean_cot'])
@@ -542,6 +552,7 @@ def train_default_guest_model_if_missing():
             "flow_targets": flow_cols,
             "state_targets": state_cols,
             "crude_col": crude_tag,
+            "cot_estimator": None,
             "baseline_stats": baseline_stats,
             "training_rows": len(df),
             "last_known_inputs": df[input_cols].iloc[0].to_dict()
@@ -597,7 +608,7 @@ if st.session_state["role"] == "admin":
 page = st.sidebar.radio("Navigation", nav_options, index=1)
 
 # ==============================================================================
-# PAGE 1: MODEL TRAINING & INGESTION (ROBUST CRUDE & 6-CUT SELECTION)
+# PAGE 1: MODEL TRAINING & INGESTION (ROBUST CRUDE, COT AVG & 6-CUT SELECTION)
 # ==============================================================================
 if page == "1. Model Training & DCS Upload":
     st.header("⚙️ Column Data Ingestion & Model Training")
@@ -654,32 +665,49 @@ if page == "1. Model Training & DCS Upload":
     if not detected_crude:
         detected_crude = df.columns[1] if len(df.columns) > 1 else df.columns[0]
 
+    # 1b. Auto-detect COT Max and COT Average columns
+    cot_max_candidates = [
+        c for c in df.columns 
+        if ('cot' in c.lower() and 'avg' not in c.lower() and 'average' not in c.lower())
+    ]
+    detected_cot_max = cot_max_candidates[0] if cot_max_candidates else None
+
+    cot_avg_candidates = [
+        c for c in df.columns 
+        if 'cot' in c.lower() and ('avg' in c.lower() or 'average' in c.lower())
+    ]
+    detected_cot_avg = cot_avg_candidates[0] if cot_avg_candidates else None
+
     # 2. Target candidate detection
     rco_target_candidates = [c for c in df.columns if 'rco' in str(c).lower() or '360' in str(c).lower()]
     default_rco_col = rco_target_candidates[0] if rco_target_candidates else None
 
-    # 3. Clean inputs (Strictly exclude RCO quality target from inputs)
-    clean_default_inputs = [c for c in [detected_crude, 'crude_api', 'cot_degC', 'flash_zone_p_kgcm2', 'stripping_steam_flow'] if c in df.columns]
+    # 3. Clean inputs (Prefer COT_avg if present in sheet, otherwise COT_max; also include any crude blend _pct tags)
+    primary_cot_default = detected_cot_avg if detected_cot_avg else (detected_cot_max if detected_cot_max else 'cot_degC')
+    detected_blend_cols = [
+        c for c in df.columns 
+        if any(k in c.strip().lower() for k in ['_pct', 'blend', 'mix', 'comp']) 
+        and 'rec_360' not in c.strip().lower()
+        and c != detected_crude
+    ]
+    clean_default_inputs = [
+        c for c in [detected_crude, 'crude_api', primary_cot_default, 'flash_zone_p_kgcm2', 'stripping_steam_flow'] + detected_blend_cols 
+        if c in df.columns
+    ]
 
-    # 4. Strict Product Cuts: Exclude pumparounds, quality tags (D86, ASTM, temp), and crude tag
-    
     # 4. Strict Product Cuts: Exclude pumparounds and quality tags
     banned_y1_keywords = ['_pa', 'top_pa', 'reflux', 'd86', 'astm', 'degc', 'temp', 'density', 'api', 'rec_360']
-    
-    # Target cuts in order of true boiling point
     expected_cuts_keywords = ['offgas', 'lpg', 'naphtha', 'kero', 'lago', 'residue']
     
     valid_product_cuts = []
     for kw in expected_cuts_keywords:
         for c in df.columns:
             c_low = c.strip().lower()
-            # Match keyword, avoid banned terms, and avoid crude flow tag
             if kw in c_low and not any(ban in c_low for ban in banned_y1_keywords) and c != detected_crude:
                 if c not in valid_product_cuts:
                     valid_product_cuts.append(c)
-                break  # Pick the first matching column for each cut
+                break
 
-    # Fallback if specific names are used
     if len(valid_product_cuts) < 6:
         standard_names = ['flow_offgas', 'flow_lpg', 'flow_LPG', 'flow_naphtha', 'flow_kero', 'flow_lago', 'flow_residue']
         for sn in standard_names:
@@ -692,7 +720,8 @@ if page == "1. Model Training & DCS Upload":
         c for c in ['top_temp_degC', 'top_pa', 'kero_pa_flow_tph', 'lago_pa_flow_tph'] 
         if c in df.columns and 'd86' not in c.lower()
     ]
-# Allow full visibility and wrapping of multi-select pill tags
+
+    # Allow full visibility and wrapping of multi-select pill tags
     st.markdown("""
         <style>
             div[data-baseweb="select"] > div {
@@ -712,25 +741,45 @@ if page == "1. Model Training & DCS Upload":
         "Inputs (X)", 
         list(df.columns), 
         default=clean_default_inputs,
-        key="inputs_multiselect_v4"
+        key="inputs_multiselect_v5"
     )
     flow_cols = c2.multiselect(
         "Product Flows (Y1) [Includes LPG]", 
         list(df.columns), 
         default=valid_product_cuts,
-        key="flow_cols_multiselect_v4"
+        key="flow_cols_multiselect_v5"
     )
     state_cols = c3.multiselect(
         "Predicted States & Qualities (Y2)", 
         list(df.columns), 
         default=default_states,
-        key="states_multiselect_v4"
+        key="states_multiselect_v5"
     )
+
     crude_col = c1.selectbox(
         "Crude Inlet Flow Tag", 
         list(df.columns), 
         index=list(df.columns).index(detected_crude) if detected_crude in list(df.columns) else 0,
-        key="crude_inlet_select_v4"
+        key="crude_inlet_select_v5"
+    )
+
+    cot_max_options = ["None"] + list(df.columns)
+    cot_max_default_idx = cot_max_options.index(detected_cot_max) if detected_cot_max in cot_max_options else 0
+    cot_max_col = c1.selectbox(
+        "COT Max Tag (Hottest Pass)", 
+        options=cot_max_options, 
+        index=cot_max_default_idx,
+        key="cot_max_select_v5"
+    )
+
+    cot_avg_options = ["None (Use COT Max directly)"] + list(df.columns)
+    cot_avg_default_idx = cot_avg_options.index(detected_cot_avg) if detected_cot_avg in cot_avg_options else 0
+    cot_avg_col = c3.selectbox(
+        "COT Average Tag (8-Pass Bulk Avg)", 
+        options=cot_avg_options, 
+        index=cot_avg_default_idx,
+        key="cot_avg_select_v5",
+        help="Select your 8-pass average COT column. When provided, a Ridge transfer model is pre-trained to estimate COT_avg from COT_max, and both RCO and Yield engines train on true bulk COT_avg."
     )
     
     rco_col = None
@@ -739,7 +788,7 @@ if page == "1. Model Training & DCS Upload":
             "RCO Recovery Target Column", 
             options=list(df.columns), 
             index=list(df.columns).index(default_rco_col),
-            key="rco_target_select_v4"
+            key="rco_target_select_v5"
         )
 
     save_as_protected = False
@@ -752,10 +801,31 @@ if page == "1. Model Training & DCS Upload":
             model_tag = c_save2.text_input("Protected Model Tag", value=f"{st.session_state['username']}_v1")
 
     if st.button("🚀 Train Digital Twin", type="primary"):
-        with st.spinner("Training digital twin with robust scikit-learn dictionary architecture..."):
+        with st.spinner("Training digital twin (Stage 1: COT Ridge Estimator + Stage 2: 6-Cut Yield & RCO Engines)..."):
+            use_cot_transfer = (
+                cot_max_col != "None" 
+                and cot_avg_col != "None (Use COT Max directly)" 
+                and cot_max_col != cot_avg_col
+                and cot_max_col in df.columns 
+                and cot_avg_col in df.columns
+            )
+
+            # Ensure the core engines use COT_avg (true bulk enthalpy) when COT transfer is enabled
+            effective_input_cols = list(input_cols)
+            if use_cot_transfer:
+                if cot_max_col in effective_input_cols:
+                    idx_pos = effective_input_cols.index(cot_max_col)
+                    if cot_avg_col not in effective_input_cols:
+                        effective_input_cols[idx_pos] = cot_avg_col
+                    else:
+                        effective_input_cols.remove(cot_max_col)
+                elif cot_avg_col not in effective_input_cols:
+                    effective_input_cols.append(cot_avg_col)
+
             needed_cols = []
-            for c in (input_cols + flow_cols + state_cols + [crude_col] + ([rco_col] if rco_col else [])):
-                if c not in needed_cols and c in df.columns:
+            extra_cot_cols = [cot_max_col, cot_avg_col] if use_cot_transfer else []
+            for c in (effective_input_cols + flow_cols + state_cols + [crude_col] + ([rco_col] if rco_col else []) + extra_cot_cols):
+                if c and c not in needed_cols and c in df.columns:
                     needed_cols.append(c)
 
             clean_df = df.loc[:, ~df.columns.duplicated()].copy().reset_index(drop=True)
@@ -771,20 +841,45 @@ if page == "1. Model Training & DCS Upload":
             valid_df = clean_df[valid_mask].copy().reset_index(drop=True)
 
             if valid_df.empty:
-                st.error("❌ Mass balance error: Cleaned data does not close within tolerance.")
+                st.error("❌ Mass balance error: Cleaned data does not close within ±5% tolerance.")
                 st.stop()
 
+            # Stage 1: Train Ridge COT_max -> COT_avg Transfer Estimator if both columns were provided
+            cot_estimator_dict = None
+            cot_ridge_r2 = None
+            if use_cot_transfer:
+                est_feats = [c for c in [cot_max_col, crude_col, 'crude_api'] if c in valid_df.columns]
+                est_X = valid_df[est_feats]
+                est_y = valid_df[cot_avg_col]
+
+                cot_ridge = Ridge(alpha=5.0)
+                cot_ridge.fit(est_X, est_y)
+                cot_ridge_r2 = float(r2_score(est_y, cot_ridge.predict(est_X)))
+                mean_skew = float((valid_df[cot_max_col] - valid_df[cot_avg_col]).mean())
+
+                cot_estimator_dict = {
+                    "model": cot_ridge,
+                    "features": est_feats,
+                    "cot_max_col": cot_max_col,
+                    "cot_avg_col": cot_avg_col,
+                    "mean_skew": mean_skew,
+                    "r2": cot_ridge_r2
+                }
+
+            # Stage 2: Train 6-Cut Yield Engine & RCO Engine on true bulk enthalpy
             yield_targets = valid_df[flow_cols].div(crude_series[valid_mask].values, axis=0)
             X_tr, X_te, yf_tr, yf_te, ys_tr, ys_te = train_test_split(
-                valid_df[input_cols], yield_targets, valid_df[state_cols], test_size=0.15, random_state=42
+                valid_df[effective_input_cols], yield_targets, valid_df[state_cols], test_size=0.15, random_state=42
             )
 
+            active_cot_col = cot_avg_col if use_cot_transfer else (cot_max_col if cot_max_col != "None" else 'cot_degC')
             baseline_stats = {
-                'mean_cot': float(valid_df['cot_degC'].mean()) if 'cot_degC' in valid_df.columns else 350.0,
+                'mean_cot': float(valid_df[active_cot_col].mean()) if active_cot_col in valid_df.columns else 350.0,
                 'mean_p': float(valid_df['flash_zone_p_kgcm2'].mean()) if 'flash_zone_p_kgcm2' in valid_df.columns else 1.50,
                 'mean_steam': float(valid_df['stripping_steam_flow'].mean()) if 'stripping_steam_flow' in valid_df.columns else 15.0,
                 'mean_api': float(valid_df['crude_api'].mean()) if 'crude_api' in valid_df.columns else 34.0,
-                'mean_rco_rec_360': float(valid_df[rco_col].mean()) if (rco_col and rco_col in valid_df.columns) else 6.60
+                'mean_rco_rec_360': float(valid_df[rco_col].mean()) if (rco_col and rco_col in valid_df.columns) else 6.60,
+                'mean_cot_skew': cot_estimator_dict["mean_skew"] if cot_estimator_dict else 0.0
             }
 
             scaler_yields = StandardScaler()
@@ -810,9 +905,13 @@ if page == "1. Model Training & DCS Upload":
             model_states.fit(scaler_states.fit_transform(X_tr), ys_tr)
 
             if rco_col and rco_col in valid_df.columns:
-                rco_model, rco_feats, rco_bounds, rco_r2 = build_and_fit_rco_model(valid_df[input_cols], valid_df[rco_col])
+                rco_model, rco_feats, rco_bounds, rco_r2 = build_and_fit_rco_model(valid_df[effective_input_cols], valid_df[rco_col])
             else:
-                rco_model, rco_feats, rco_bounds, rco_r2 = build_and_fit_rco_model(valid_df[input_cols], pd.Series([6.6]*len(valid_df)))
+                rco_model, rco_feats, rco_bounds, rco_r2 = build_and_fit_rco_model(valid_df[effective_input_cols], pd.Series([6.6]*len(valid_df)))
+
+            last_inputs_snapshot = valid_df[effective_input_cols].iloc[0].to_dict()
+            if use_cot_transfer:
+                last_inputs_snapshot[cot_max_col] = float(valid_df[cot_max_col].iloc[0])
 
             pipeline = {
                 "yield_model_dict": yield_model_dict,
@@ -822,14 +921,15 @@ if page == "1. Model Training & DCS Upload":
                 "rco_r2": rco_r2,
                 "model_states": model_states,
                 "scaler_states": scaler_states,
-                "input_cols": input_cols,
+                "input_cols": effective_input_cols,
                 "flow_targets": flow_cols,
                 "state_targets": state_cols,
                 "crude_col": crude_col,
                 "rco_col": rco_col,
+                "cot_estimator": cot_estimator_dict,
                 "baseline_stats": baseline_stats,
                 "training_rows": len(valid_df),
-                "last_known_inputs": clean_df[input_cols].iloc[0].to_dict()
+                "last_known_inputs": last_inputs_snapshot
             }
 
             if save_as_protected and st.session_state["authenticated"]:
@@ -847,11 +947,18 @@ if page == "1. Model Training & DCS Upload":
 
                 sync_file_to_github(save_path, save_path, f"Auto-sync: Protected model {model_tag}")
                 sync_file_to_github(DB_PATH, DB_PATH, f"Auto-sync: Registered protected model {model_tag}")
-                st.success(f"🔒 6-Cut model (with LPG) saved to your vault as `{model_tag}`! Training R² = {rco_r2:.3f}")
+                st.success(f"🔒 6-Cut model (with LPG) saved to your vault as `{model_tag}`! RCO Training R² = {rco_r2:.3f}")
             else:
                 joblib.dump(pipeline, GUEST_MODEL_FILE)
                 sync_file_to_github(GUEST_MODEL_FILE, GUEST_MODEL_FILE, "Auto-sync: Updated 6-cut guest model with LPG")
                 st.success(f"🌐 6-Cut digital twin calibrated and synced. RCO Model R² = {rco_r2:.3f}")
+
+            if cot_estimator_dict is not None:
+                st.info(
+                    f"🔥 **Stage 1 Ridge Pass Estimator Calibrated:** Maps `{cot_max_col}` $\\rightarrow$ `{cot_avg_col}` "
+                    f"(Fit R² = **{cot_ridge_r2:.3f}**, Mean 8-Pass Skew = **{cot_estimator_dict['mean_skew']:.2f} °C**). "
+                    f"During prediction, enter `{cot_max_col}` and the twin will automatically estimate `{cot_avg_col}` first."
+                )
 
 # ==============================================================================
 # PAGE 2: REAL-TIME YIELD & AUTONOMOUS QUALITY PREDICTION
@@ -928,11 +1035,24 @@ elif page == "2. Yield Prediction":
         last_in = active_pipeline.get("last_known_inputs", {})
         stats = active_pipeline["baseline_stats"]
         crude_tag = active_pipeline.get("crude_col", "flow_rate" if "flow_rate" in input_cols else "crude_flow")
+        cot_estimator = active_pipeline.get("cot_estimator")
 
         rco_model = active_pipeline.get("rco_model")
         rco_feats = active_pipeline.get("rco_feats", input_cols)
         rco_bounds = active_pipeline.get("rco_bounds", {})
         rco_r2_val = active_pipeline.get("rco_r2", 0.992)
+
+        def estimate_cot_avg_from_max(row_dict):
+            """Stage 1: Estimates 8-pass bulk COT_avg from operator COT_max using the pre-trained Ridge model."""
+            if cot_estimator is None:
+                return None
+            max_col = cot_estimator["cot_max_col"]
+            cot_max_val = float(row_dict.get(max_col, row_dict.get('cot_degC', 350.0)))
+            est_feats = cot_estimator["features"]
+            est_row = pd.DataFrame([{f: float(row_dict.get(f, stats.get(f'mean_{f}', 0.0))) for f in est_feats}])
+            pred_avg = float(cot_estimator["model"].predict(est_row)[0])
+            # Physical constraint: 8-pass bulk average cannot exceed the single hottest pass
+            return min(pred_avg, cot_max_val)
 
         pred_mode = st.radio("Prediction Mode:", ["🎯 Single Instant Run", "📂 Batch Upload (Excel / CSV)"], horizontal=True)
 
@@ -974,14 +1094,26 @@ elif page == "2. Yield Prediction":
                             else:
                                 eval_df[c] = pd.to_numeric(eval_df[c], errors='coerce').fillna(stats.get(f'mean_{c}', 0.0))
 
+                        # Stage 1: If COT Ridge estimator is active and batch sheet has COT_max, estimate COT_avg
+                        if cot_estimator is not None:
+                            max_col = cot_estimator["cot_max_col"]
+                            avg_col = cot_estimator["cot_avg_col"]
+                            if max_col in b_df.columns:
+                                eval_df[max_col] = pd.to_numeric(b_df[max_col], errors='coerce').fillna(stats.get('mean_cot', 350.0))
+                                eval_df[avg_col] = [estimate_cot_avg_from_max(row.to_dict()) for _, row in eval_df.iterrows()]
+                                b_df[f"Est_{avg_col}"] = np.round(eval_df[avg_col], 2)
+
                         if rco_model is not None:
                             rco_preds = predict_rco_with_physics_anchor(rco_model, rco_feats, rco_bounds, eval_df)
                         else:
                             rco_preds = np.full(len(eval_df), stats.get('mean_rco_rec_360', 6.60))
 
-                        norm_yields = predict_yields_with_physics(active_pipeline["yield_model_dict"], eval_df[input_cols])
+                        norm_yields = predict_yields_with_physics(active_pipeline["yield_model_dict"], eval_df)
                         crude_rates = eval_df[active_crude_col if active_crude_col in eval_df else crude_tag].values
-                        scaled_state = active_pipeline["scaler_states"].transform(eval_df[input_cols])
+                        
+                        st_scaler = active_pipeline["scaler_states"]
+                        X_state_batch = align_df_to_scaler(st_scaler, eval_df, stats)
+                        scaled_state = st_scaler.transform(X_state_batch)
                         pred_states = active_pipeline["model_states"].predict(scaled_state)
 
                         b_df["Predicted_RCO_Rec_360_vol_pct"] = np.round(rco_preds, 2)
@@ -1038,8 +1170,18 @@ elif page == "2. Yield Prediction":
             op_cols = st.columns([1.0] * len(boundary_features) + [1.2])
 
             for i, feat in enumerate(boundary_features):
-                fallback = last_in.get(feat, 350.12 if "cot" in feat.lower() else (1.43 if "p_kgcm2" in feat.lower() else (13.20 if "steam" in feat.lower() else 2.20)))
-                input_data[feat] = op_cols[i].number_input(feat, value=float(fallback), format="%.2f")
+                # If COT Ridge transfer is active and this feature is the COT_avg column, prompt for COT_max and estimate COT_avg
+                if cot_estimator is not None and feat == cot_estimator["cot_avg_col"]:
+                    max_col = cot_estimator["cot_max_col"]
+                    default_cot_max = float(last_in.get(max_col, last_in.get(feat, 350.12) + stats.get('mean_cot_skew', 2.5)))
+                    cot_max_entered = op_cols[i].number_input(f"{max_col} (COT Max, °C)", value=default_cot_max, format="%.2f")
+                    input_data[max_col] = cot_max_entered
+                    est_cot_avg = estimate_cot_avg_from_max(input_data)
+                    input_data[feat] = est_cot_avg
+                    op_cols[i].caption(f"Est. Bulk `{feat}`: **{est_cot_avg:.2f} °C**")
+                else:
+                    fallback = last_in.get(feat, 350.12 if "cot" in feat.lower() else (1.43 if "p_kgcm2" in feat.lower() else (13.20 if "steam" in feat.lower() else 2.20)))
+                    input_data[feat] = op_cols[i].number_input(feat, value=float(fallback), format="%.2f")
 
             with op_cols[-1]:
                 st.markdown("<div style='height: 28px;'></div>", unsafe_allow_html=True)
@@ -1049,7 +1191,15 @@ elif page == "2. Yield Prediction":
                 st.session_state['last_evaluated_input'] = input_data
 
             if 'last_evaluated_input' in st.session_state:
-                eval_inputs = st.session_state['last_evaluated_input']
+                eval_inputs = st.session_state['last_evaluated_input'].copy()
+                
+                # Ensure Stage 1 COT_avg estimation is always refreshed if COT estimator is active
+                if cot_estimator is not None:
+                    max_col = cot_estimator["cot_max_col"]
+                    avg_col = cot_estimator["cot_avg_col"]
+                    if max_col in eval_inputs:
+                        eval_inputs[avg_col] = estimate_cot_avg_from_max(eval_inputs)
+
                 input_df = pd.DataFrame([eval_inputs])
                 norm_yields = predict_yields_with_physics(active_pipeline["yield_model_dict"], input_df)[0]
                 crude_in = eval_inputs.get(crude_tag, crude_in_val)
@@ -1057,23 +1207,15 @@ elif page == "2. Yield Prediction":
 
                 # Align columns for scaler_states
                 st_scaler = active_pipeline["scaler_states"]
-                if hasattr(st_scaler, "feature_names_in_"):
-                    expected_st_cols = list(st_scaler.feature_names_in_)
-                    aligned_st_df = pd.DataFrame(index=input_df.index)
-                    for col in expected_st_cols:
-                        if col in input_df.columns:
-                            aligned_st_df[col] = input_df[col]
-                        else:
-                            match = [c for c in input_df.columns if c.strip().lower().replace(" ", "_") == col.strip().lower().replace(" ", "_")]
-                            aligned_st_df[col] = input_df[match[0]] if match else stats.get(f'mean_{col}', 0.0)
-                    X_state_eval = aligned_st_df[expected_st_cols]
-                else:
-                    X_state_eval = input_df
-
+                X_state_eval = align_df_to_scaler(st_scaler, input_df, stats)
                 scaled_state = st_scaler.transform(X_state_eval)
                 pred_states = active_pipeline["model_states"].predict(scaled_state)[0]
 
-                cot_delta = eval_inputs.get('cot_degC', 350.0) - stats['mean_cot']
+                active_cot_val = (
+                    eval_inputs.get(cot_estimator["cot_avg_col"], 350.0) if cot_estimator is not None 
+                    else eval_inputs.get('cot_degC', 350.0)
+                )
+                cot_delta = active_cot_val - stats['mean_cot']
                 fzp_delta = eval_inputs.get('flash_zone_p_kgcm2', 1.50) - stats['mean_p']
 
                 for k, s in enumerate(state_targets):
@@ -1146,13 +1288,14 @@ elif page == "2. Yield Prediction":
                 r_col1.metric("Predicted RCO Rec @ 360°C", f"{pred_rco_rec_360:.2f} vol%")
                 r_col1.caption(f"Gradient Boosted Accuracy: R² = {rco_r2_val:.3f}")
 
-                cot_current = float(eval_inputs.get('cot_degC', 350.12))
+                cot_current = float(active_cot_val)
                 steam_current = float(eval_inputs.get('stripping_steam_flow', 13.20))
                 steam_ratio = (steam_current / crude_in) * 1000.0
 
                 sep_status = "🟢 Deep Cut / Minimal Slippage" if pred_rco_rec_360 <= 5.0 else ("🟡 Standard Operational Stripping" if pred_rco_rec_360 <= 7.5 else "🔴 High Distillate Loss in Residue")
                 r_col2.metric("Stripping Status", sep_status)
                 r_col3.metric("Stripping Steam Ratio", f"{steam_ratio:.2f} kg/t crude")
+
                 # --------------------------------------------------------------
                 # OPERATIONAL DIAGNOSTIC & SETPOINT SUGGESTIONS
                 # --------------------------------------------------------------
@@ -1191,7 +1334,7 @@ elif page == "2. Yield Prediction":
                     # Furnace Coil Outlet Temperature (COT) check
                     if pred_rco_rec_360 > 6.5 and cot_current < 355.0:
                         cot_bump = min(358.0 - cot_current, 2.5)
-                        recommendations.append(f"• **Increase Furnace COT:** Current COT is {cot_current:.2f} °C. Consider raising COT by +{cot_bump:.1f} °C (within safe tube metallurgy and coking limits) to increase vaporization.")
+                        recommendations.append(f"• **Increase Furnace COT:** Current bulk COT is {cot_current:.2f} °C. Consider raising COT by +{cot_bump:.1f} °C (within safe tube metallurgy and coking limits) to increase vaporization.")
                     
                     # Flash Zone Pressure check
                     fzp_current = float(eval_inputs.get('flash_zone_p_kgcm2', 1.45))
@@ -1204,15 +1347,25 @@ elif page == "2. Yield Prediction":
                     for rec in recommendations:
                         st.markdown(rec)
 
-                # Standalone RCO Curve Sweep
-                base_cot = float(eval_inputs.get('cot_degC', stats['mean_cot']))
-                cot_sweep = np.linspace(base_cot - 15.0, base_cot + 15.0, 31)
+                # Standalone RCO Curve Sweep (Propagating Stage 1 COT_max -> COT_avg if enabled)
+                if cot_estimator is not None:
+                    max_col = cot_estimator["cot_max_col"]
+                    avg_col = cot_estimator["cot_avg_col"]
+                    base_sweep_cot = float(eval_inputs.get(max_col, stats['mean_cot']))
+                else:
+                    max_col = 'cot_degC'
+                    avg_col = None
+                    base_sweep_cot = float(eval_inputs.get('cot_degC', stats['mean_cot']))
+
+                cot_sweep = np.linspace(base_sweep_cot - 15.0, base_sweep_cot + 15.0, 31)
                 rco_sweep_vals = []
                 yield_sweep_vals = []
 
                 for temp in cot_sweep:
                     temp_input = eval_inputs.copy()
-                    temp_input['cot_degC'] = temp
+                    temp_input[max_col] = temp
+                    if cot_estimator is not None and avg_col is not None:
+                        temp_input[avg_col] = estimate_cot_avg_from_max(temp_input)
                     temp_df = pd.DataFrame([temp_input])
                     rco_val = float(predict_rco_with_physics_anchor(rco_model, rco_feats, rco_bounds, temp_df)[0]) if rco_model is not None else 6.30
                     rco_sweep_vals.append(rco_val)
