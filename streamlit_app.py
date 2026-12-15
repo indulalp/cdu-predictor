@@ -47,7 +47,6 @@ PHYSICS_SLOPES = {
 
 DEFAULT_RCO_SLOPES = {
     'cot_degc': -0.052,
-    'cot_avg_degc': -0.052,
     'stripping_steam_flow': -0.165,
     'flash_zone_p_kgcm2': 1.150,
     'crude_api': -0.075,
@@ -59,69 +58,33 @@ DEFAULT_RCO_SLOPES = {
 # EMBEDDED REAL REFINERY PLANT RUNS (MATCHING EXACT DCS SPREADSHEET HEADERS)
 # ==============================================================================
 EXCEL_RECORDS = [
-    {"rco_rec_360": 6.3, "flow_rate": 1847.17, "crude_density": 852.87, "crude_api": 34.3938, "cot_degC": 350.12, "flash_zone_p_kgcm2": 1.43, "stripping_steam_flow": 13.2, "top_pa": 380.11, "kero_pa_flow_tph": 394.33, "lago_pa_flow_tph": 151.52, "top_temp_degC": 120.26, "lago_d86_95_degC": 243.27, "flow_offgas": 6.85, "flow_lpg": 17.8, "flow_naphtha": 332.64, "flow_kero": 78.36, "flow_lago": 442.39, "flow_residue": 978.09},
-    {"rco_rec_360": 6.25, "flow_rate": 1918.67, "crude_density": 859.44, "crude_api": 33.1256, "cot_degC": 354.775, "flash_zone_p_kgcm2": 1.45, "stripping_steam_flow": 13.12, "top_pa": 397.46, "kero_pa_flow_tph": 348.58, "lago_pa_flow_tph": 135.02, "top_temp_degC": 117.21, "lago_d86_95_degC": 250.47, "flow_offgas": 3.67757, "flow_lpg": 21.6, "flow_naphtha": 332.98, "flow_kero": 106.2, "flow_lago": 434.0, "flow_residue": 1021.23},
-    {"rco_rec_360": 14.5, "flow_rate": 1810.48, "crude_density": 849.89, "crude_api": 34.9755, "cot_degC": 354.825, "flash_zone_p_kgcm2": 1.5, "stripping_steam_flow": 13.5, "top_pa": 472.87, "kero_pa_flow_tph": 442.03, "lago_pa_flow_tph": 143.25, "top_temp_degC": 118.01, "lago_d86_95_degC": 248.21, "flow_offgas": 4.09316, "flow_lpg": 20.7, "flow_naphtha": 338.97, "flow_kero": 104.56, "flow_lago": 454.65, "flow_residue": 897.09},
-    {"rco_rec_360": 6.3, "flow_rate": 1677.31, "crude_density": 863.02, "crude_api": 32.4427, "cot_degC": 356.17, "flash_zone_p_kgcm2": 1.42, "stripping_steam_flow": 13.84, "top_pa": 332.02, "kero_pa_flow_tph": 335.93, "lago_pa_flow_tph": 114.16, "top_temp_degC": 113.6, "lago_d86_95_degC": 243.76, "flow_offgas": 2.47341, "flow_lpg": 17.4, "flow_naphtha": 274.71, "flow_kero": 74.75, "flow_lago": 403.54, "flow_residue": 943.73},
-    {"rco_rec_360": 2.0, "flow_rate": 1549.1, "crude_density": 867.91, "crude_api": 31.519, "cot_degC": 357.89, "flash_zone_p_kgcm2": 1.36, "stripping_steam_flow": 14.74, "top_pa": 270.81, "kero_pa_flow_tph": 251.45, "lago_pa_flow_tph": 109.57, "top_temp_degC": 109.78, "lago_d86_95_degC": 243.61, "flow_offgas": 2.40643, "flow_lpg": 16.3, "flow_naphtha": 248.36, "flow_kero": 82.75, "flow_lago": 355.85, "flow_residue": 870.43},
-    {"rco_rec_360": 2.9, "flow_rate": 1366.14, "crude_density": 849.43, "crude_api": 35.0656, "cot_degC": 358.645, "flash_zone_p_kgcm2": 1.37, "stripping_steam_flow": 14.0, "top_pa": 271.14, "kero_pa_flow_tph": 238.39, "lago_pa_flow_tph": 98.24, "top_temp_degC": 114.7, "lago_d86_95_degC": 242.92, "flow_offgas": 2.0085, "flow_lpg": 14.2, "flow_naphtha": 236.45, "flow_kero": 83.46, "flow_lago": 351.23, "flow_residue": 709.18},
-    {"rco_rec_360": 6.8, "flow_rate": 1827.41, "crude_density": 866.56, "crude_api": 31.773, "cot_degC": 351.285, "flash_zone_p_kgcm2": 1.48, "stripping_steam_flow": 13.9, "top_pa": 359.42, "kero_pa_flow_tph": 390.85, "lago_pa_flow_tph": 101.48, "top_temp_degC": 121.36, "lago_d86_95_degC": 244.17, "flow_offgas": 3.79992, "flow_lpg": 14.3, "flow_naphtha": 307.79, "flow_kero": 64.03, "flow_lago": 466.04, "flow_residue": 1021.18},
-    {"rco_rec_360": 5.9, "flow_rate": 1609.22, "crude_density": 854.89, "crude_api": 34.0018, "cot_degC": 354.23, "flash_zone_p_kgcm2": 1.43, "stripping_steam_flow": 14.0, "top_pa": 316.88, "kero_pa_flow_tph": 343.26, "lago_pa_flow_tph": 93.0, "top_temp_degC": 121.95, "lago_d86_95_degC": 242.87, "flow_offgas": 2.1373, "flow_lpg": 14.1, "flow_naphtha": 290.58, "flow_kero": 57.21, "flow_lago": 419.08, "flow_residue": 891.33},
-    {"rco_rec_360": 3.8, "flow_rate": 1491.72, "crude_density": 853.02, "crude_api": 34.3646, "cot_degC": 359.015, "flash_zone_p_kgcm2": 1.42, "stripping_steam_flow": 15.9, "top_pa": 353.21, "kero_pa_flow_tph": 334.69, "lago_pa_flow_tph": 97.0, "top_temp_degC": 117.91, "lago_d86_95_degC": 249.5, "flow_offgas": 5.76393, "flow_lpg": 10.9, "flow_naphtha": 324.65, "flow_kero": 75.83, "flow_lago": 386.87, "flow_residue": 766.75},
-    {"rco_rec_360": 5.7, "flow_rate": 1253.22, "crude_density": 859.57, "crude_api": 33.1007, "cot_degC": 358.55, "flash_zone_p_kgcm2": 1.35, "stripping_steam_flow": 13.99, "top_pa": 270.4, "kero_pa_flow_tph": 256.87, "lago_pa_flow_tph": 95.18, "top_temp_degC": 115.92, "lago_d86_95_degC": 248.91, "flow_offgas": 0.68082, "flow_lpg": 15.2, "flow_naphtha": 195.74, "flow_kero": 68.45, "flow_lago": 354.82, "flow_residue": 631.37},
-    {"rco_rec_360": 5.7, "flow_rate": 1926.91, "crude_density": 855.53, "crude_api": 33.878, "cot_degC": 347.955, "flash_zone_p_kgcm2": 1.56, "stripping_steam_flow": 17.5, "top_pa": 472.44, "kero_pa_flow_tph": 454.19, "lago_pa_flow_tph": 117.78, "top_temp_degC": 116.12, "lago_d86_95_degC": 246.93, "flow_offgas": 4.46463, "flow_lpg": 18.5, "flow_naphtha": 356.26, "flow_kero": 80.72, "flow_lago": 472.45, "flow_residue": 1009.91},
-    {"rco_rec_360": 4.6, "flow_rate": 1954.94, "crude_density": 1005.86, "crude_api": 9.1616, "cot_degC": 350.21, "flash_zone_p_kgcm2": 1.49, "stripping_steam_flow": 17.98, "top_pa": 407.73, "kero_pa_flow_tph": 331.05, "lago_pa_flow_tph": 108.97, "top_temp_degC": 114.04, "lago_d86_95_degC": 250.31, "flow_offgas": 5.67824, "flow_lpg": 19.8, "flow_naphtha": 337.89, "flow_kero": 126.69, "flow_lago": 411.36, "flow_residue": 1059.74},
-    {"rco_rec_360": 6.0, "flow_rate": 1955.56, "crude_density": 845.33, "crude_api": 35.8735, "cot_degC": 345.885, "flash_zone_p_kgcm2": 1.6, "stripping_steam_flow": 14.24, "top_pa": 501.5, "kero_pa_flow_tph": 434.37, "lago_pa_flow_tph": 94.98, "top_temp_degC": 117.89, "lago_d86_95_degC": 249.05, "flow_offgas": 6.71467, "flow_lpg": 16.3, "flow_naphtha": 371.91, "flow_kero": 128.9, "flow_lago": 455.7, "flow_residue": 1021.55},
-    {"rco_rec_360": 9.7, "flow_rate": 1903.98, "crude_density": 837.54, "crude_api": 37.4303, "cot_degC": 339.7, "flash_zone_p_kgcm2": 1.72, "stripping_steam_flow": 11.98, "top_pa": 518.05, "kero_pa_flow_tph": 435.19, "lago_pa_flow_tph": 89.09, "top_temp_degC": 122.13, "lago_d86_95_degC": 246.84, "flow_offgas": 6.60169, "flow_lpg": 17.0, "flow_naphtha": 427.89, "flow_kero": 128.61, "flow_lago": 435.34, "flow_residue": 939.22},
-    {"rco_rec_360": 5.3, "flow_rate": 1852.52, "crude_density": 863.13, "crude_api": 32.4218, "cot_degC": 349.37, "flash_zone_p_kgcm2": 1.5, "stripping_steam_flow": 17.0, "top_pa": 405.79, "kero_pa_flow_tph": 379.08, "lago_pa_flow_tph": 79.87, "top_temp_degC": 118.36, "lago_d86_95_degC": 253.46, "flow_offgas": 3.47714, "flow_lpg": 15.9, "flow_naphtha": 306.23, "flow_kero": 105.26, "flow_lago": 454.95, "flow_residue": 1020.43},
-    {"rco_rec_360": 4.4, "flow_rate": 1903.44, "crude_density": 852.84, "crude_api": 34.3996, "cot_degC": 348.055, "flash_zone_p_kgcm2": 1.55, "stripping_steam_flow": 17.0, "top_pa": 500.05, "kero_pa_flow_tph": 466.85, "lago_pa_flow_tph": 96.67, "top_temp_degC": 121.27, "lago_d86_95_degC": 253.36, "flow_offgas": 4.85334, "flow_lpg": 15.0, "flow_naphtha": 340.5, "flow_kero": 111.76, "flow_lago": 474.09, "flow_residue": 996.26},
-    {"rco_rec_360": 2.5, "flow_rate": 1918.92, "crude_density": 855.22, "crude_api": 33.938, "cot_degC": 350.02, "flash_zone_p_kgcm2": 1.59, "stripping_steam_flow": 17.7, "top_pa": 447.8, "kero_pa_flow_tph": 430.32, "lago_pa_flow_tph": 91.06, "top_temp_degC": 116.67, "lago_d86_95_degC": 249.48, "flow_offgas": 4.69515, "flow_lpg": 19.0, "flow_naphtha": 347.83, "flow_kero": 97.03, "flow_lago": 448.48, "flow_residue": 1045.83},
-    {"rco_rec_360": 2.0, "flow_rate": 1907.06, "crude_density": 851.91, "crude_api": 34.5807, "cot_degC": 349.615, "flash_zone_p_kgcm2": 1.61, "stripping_steam_flow": 15.15, "top_pa": 483.63, "kero_pa_flow_tph": 443.99, "lago_pa_flow_tph": 86.15, "top_temp_degC": 119.53, "lago_d86_95_degC": 250.35, "flow_offgas": 4.11358, "flow_lpg": 16.9, "flow_naphtha": 352.8, "flow_kero": 112.57, "flow_lago": 451.35, "flow_residue": 1008.93},
-    {"rco_rec_360": 5.8, "flow_rate": 1932.69, "crude_density": 846.23, "crude_api": 35.6955, "cot_degC": 350.255, "flash_zone_p_kgcm2": 1.68, "stripping_steam_flow": 17.89, "top_pa": 526.25, "kero_pa_flow_tph": 487.74, "lago_pa_flow_tph": 86.1, "top_temp_degC": 121.7, "lago_d86_95_degC": 253.09, "flow_offgas": 6.23427, "flow_lpg": 16.6, "flow_naphtha": 355.93, "flow_kero": 114.39, "flow_lago": 476.78, "flow_residue": 996.47},
-    {"rco_rec_360": 5.8, "flow_rate": 1918.36, "crude_density": 855.12, "crude_api": 33.9573, "cot_degC": 348.815, "flash_zone_p_kgcm2": 1.56, "stripping_steam_flow": 16.78, "top_pa": 494.4, "kero_pa_flow_tph": 456.44, "lago_pa_flow_tph": 83.73, "top_temp_degC": 121.17, "lago_d86_95_degC": 251.37, "flow_offgas": 4.87445, "flow_lpg": 13.3, "flow_naphtha": 357.87, "flow_kero": 110.87, "flow_lago": 459.52, "flow_residue": 1011.99},
-    {"rco_rec_360": 6.5, "flow_rate": 1936.5, "crude_density": 860.55, "crude_api": 32.9133, "cot_degC": 349.16, "flash_zone_p_kgcm2": 1.51, "stripping_steam_flow": 18.48, "top_pa": 431.57, "kero_pa_flow_tph": 401.09, "lago_pa_flow_tph": 75.03, "top_temp_degC": 117.64, "lago_d86_95_degC": 251.18, "flow_offgas": 3.58797, "flow_lpg": 11.3, "flow_naphtha": 316.25, "flow_kero": 113.15, "flow_lago": 456.9, "flow_residue": 1070.99},
-    {"rco_rec_360": 7.5, "flow_rate": 1930.41, "crude_density": 852.04, "crude_api": 34.5554, "cot_degC": 347.295, "flash_zone_p_kgcm2": 1.61, "stripping_steam_flow": 15.58, "top_pa": 493.84, "kero_pa_flow_tph": 447.63, "lago_pa_flow_tph": 104.42, "top_temp_degC": 124.66, "lago_d86_95_degC": 250.38, "flow_offgas": 4.49535, "flow_lpg": 9.5, "flow_naphtha": 385.91, "flow_kero": 116.01, "flow_lago": 449.56, "flow_residue": 978.09},
-    {"rco_rec_360": 17.5, "flow_rate": 1918.27, "crude_density": 851.29, "crude_api": 34.7017, "cot_degC": 345.85, "flash_zone_p_kgcm2": 1.61, "stripping_steam_flow": 16.82, "top_pa": 481.09, "kero_pa_flow_tph": 435.09, "lago_pa_flow_tph": 97.26, "top_temp_degC": 121.2, "lago_d86_95_degC": 248.86, "flow_offgas": 5.8292, "flow_lpg": 12.0, "flow_naphtha": 364.45, "flow_kero": 115.22, "flow_lago": 455.99, "flow_residue": 980.88},
-    {"rco_rec_360": 9.0, "flow_rate": 1927.75, "crude_density": 850.14, "crude_api": 34.9265, "cot_degC": 347.875, "flash_zone_p_kgcm2": 1.64, "stripping_steam_flow": 16.39, "top_pa": 509.63, "kero_pa_flow_tph": 436.59, "lago_pa_flow_tph": 99.84, "top_temp_degC": 123.48, "lago_d86_95_degC": 251.83, "flow_offgas": 6.69661, "flow_lpg": 9.8, "flow_naphtha": 368.87, "flow_kero": 132.25, "flow_lago": 455.55, "flow_residue": 980.66},
-    {"rco_rec_360": 9.5, "flow_rate": 1923.81, "crude_density": 848.7, "crude_api": 35.2089, "cot_degC": 347.885, "flash_zone_p_kgcm2": 1.67, "stripping_steam_flow": 15.4, "top_pa": 479.77, "kero_pa_flow_tph": 413.04, "lago_pa_flow_tph": 91.79, "top_temp_degC": 124.13, "lago_d86_95_degC": 251.27, "flow_offgas": 6.4344, "flow_lpg": 12.7, "flow_naphtha": 392.29, "flow_kero": 122.13, "flow_lago": 435.13, "flow_residue": 978.07},
-    {"rco_rec_360": 8.6, "flow_rate": 1912.23, "crude_density": 847.34, "crude_api": 35.4765, "cot_degC": 344.005, "flash_zone_p_kgcm2": 1.7, "stripping_steam_flow": 16.22, "top_pa": 457.27, "kero_pa_flow_tph": 369.21, "lago_pa_flow_tph": 91.0, "top_temp_degC": 123.75, "lago_d86_95_degC": 252.06, "flow_offgas": 6.38299, "flow_lpg": 14.9, "flow_naphtha": 409.1, "flow_kero": 130.82, "flow_lago": 421.53, "flow_residue": 948.96},
-    {"rco_rec_360": 7.5, "flow_rate": 1901.46, "crude_density": 854.64, "crude_api": 34.0502, "cot_degC": 342.505, "flash_zone_p_kgcm2": 1.64, "stripping_steam_flow": 16.46, "top_pa": 415.05, "kero_pa_flow_tph": 363.42, "lago_pa_flow_tph": 81.74, "top_temp_degC": 120.44, "lago_d86_95_degC": 247.37, "flow_offgas": 6.9908, "flow_lpg": 17.2, "flow_naphtha": 376.86, "flow_kero": 109.58, "flow_lago": 416.74, "flow_residue": 995.98},
-    {"rco_rec_360": 5.5, "flow_rate": 1925.99, "crude_density": 865.98, "crude_api": 31.8824, "cot_degC": 348.125, "flash_zone_p_kgcm2": 1.54, "stripping_steam_flow": 18.62, "top_pa": 411.02, "kero_pa_flow_tph": 363.63, "lago_pa_flow_tph": 72.5, "top_temp_degC": 116.39, "lago_d86_95_degC": 247.66, "flow_offgas": 5.60006, "flow_lpg": 16.61, "flow_naphtha": 297.14, "flow_kero": 109.66, "flow_lago": 436.39, "flow_residue": 1060.59},
-    {"rco_rec_360": 7.6, "flow_rate": 1928.21, "crude_density": 863.07, "crude_api": 32.4332, "cot_degC": 348.415, "flash_zone_p_kgcm2": 1.55, "stripping_steam_flow": 16.28, "top_pa": 421.71, "kero_pa_flow_tph": 353.83, "lago_pa_flow_tph": 79.72, "top_temp_degC": 118.67, "lago_d86_95_degC": 249.86, "flow_offgas": 6.63358, "flow_lpg": 16.63, "flow_naphtha": 318.9, "flow_kero": 120.58, "flow_lago": 431.31, "flow_residue": 1034.16},
-    {"rco_rec_360": 6.5, "flow_rate": 1879.54, "crude_density": 851.99, "crude_api": 34.5652, "cot_degC": 349.295, "flash_zone_p_kgcm2": 1.72, "stripping_steam_flow": 16.22, "top_pa": 449.72, "kero_pa_flow_tph": 405.63, "lago_pa_flow_tph": 74.06, "top_temp_degC": 121.11, "lago_d86_95_degC": 249.05, "flow_offgas": 3.7188, "flow_lpg": 16.21, "flow_naphtha": 372.51, "flow_kero": 115.2, "flow_lago": 427.47, "flow_residue": 944.43},
-    {"rco_rec_360": 6.1, "flow_rate": 1808.86, "crude_density": 861.02, "crude_api": 32.8235, "cot_degC": 346.985, "flash_zone_p_kgcm2": 1.54, "stripping_steam_flow": 16.51, "top_pa": 330.81, "kero_pa_flow_tph": 330.88, "lago_pa_flow_tph": 76.53, "top_temp_degC": 127.86, "lago_d86_95_degC": 245.92, "flow_offgas": 7.48411, "flow_lpg": 15.6, "flow_naphtha": 307.58, "flow_kero": 85.3, "flow_lago": 416.11, "flow_residue": 976.79},
-    {"rco_rec_360": 5.2, "flow_rate": 1924.56, "crude_density": 870.21, "crude_api": 31.0882, "cot_degC": 350.1, "flash_zone_p_kgcm2": 1.6, "stripping_steam_flow": 17.6, "top_pa": 315.07, "kero_pa_flow_tph": 302.87, "lago_pa_flow_tph": 69.25, "top_temp_degC": 125.06, "lago_d86_95_degC": 250.35, "flow_offgas": 7.2505, "flow_lpg": 16.6, "flow_naphtha": 320.93, "flow_kero": 95.07, "flow_lago": 426.2, "flow_residue": 1058.51},
-    {"rco_rec_360": 7.0, "flow_rate": 1906.04, "crude_density": 872.9, "crude_api": 30.5871, "cot_degC": 350.33, "flash_zone_p_kgcm2": 1.54, "stripping_steam_flow": 14.5, "top_pa": 321.45, "kero_pa_flow_tph": 350.39, "lago_pa_flow_tph": 86.29, "top_temp_degC": 126.0, "lago_d86_95_degC": 246.0, "flow_offgas": 9.05315, "flow_lpg": 16.44, "flow_naphtha": 307.34, "flow_kero": 74.34, "flow_lago": 439.31, "flow_residue": 1059.56},
-    {"rco_rec_360": 7.4, "flow_rate": 1830.22, "crude_density": 867.15, "crude_api": 31.6619, "cot_degC": 349.495, "flash_zone_p_kgcm2": 1.63, "stripping_steam_flow": 14.0, "top_pa": 318.33, "kero_pa_flow_tph": 325.7, "lago_pa_flow_tph": 82.28, "top_temp_degC": 127.04, "lago_d86_95_degC": 245.12, "flow_offgas": 6.92504, "flow_lpg": 15.79, "flow_naphtha": 281.34, "flow_kero": 82.3, "flow_lago": 433.95, "flow_residue": 1009.91},
-    {"rco_rec_360": 5.9, "flow_rate": 1815.57, "crude_density": 865.92, "crude_api": 31.8937, "cot_degC": 350.11, "flash_zone_p_kgcm2": 1.6, "stripping_steam_flow": 14.48, "top_pa": 305.66, "kero_pa_flow_tph": 286.26, "lago_pa_flow_tph": 67.36, "top_temp_degC": 122.63, "lago_d86_95_degC": 245.74, "flow_offgas": 6.16921, "flow_lpg": 15.66, "flow_naphtha": 269.85, "flow_kero": 92.64, "flow_lago": 423.4, "flow_residue": 1007.85},
-    {"rco_rec_360": 5.8, "flow_rate": 1923.78, "crude_density": 872.56, "crude_api": 30.6503, "cot_degC": 348.45, "flash_zone_p_kgcm2": 1.59, "stripping_steam_flow": 16.88, "top_pa": 296.33, "kero_pa_flow_tph": 330.92, "lago_pa_flow_tph": 74.78, "top_temp_degC": 124.69, "lago_d86_95_degC": 244.55, "flow_offgas": 7.25928, "flow_lpg": 16.6, "flow_naphtha": 297.13, "flow_kero": 70.69, "flow_lago": 454.13, "flow_residue": 1077.97},
-    {"rco_rec_360": 6.5, "flow_rate": 1783.05, "crude_density": 860.31, "crude_api": 32.9591, "cot_degC": 347.0, "flash_zone_p_kgcm2": 1.62, "stripping_steam_flow": 14.0, "top_pa": 306.92, "kero_pa_flow_tph": 284.97, "lago_pa_flow_tph": 68.47, "top_temp_degC": 127.98, "lago_d86_95_degC": 247.48, "flow_offgas": 7.33172, "flow_lpg": 15.38, "flow_naphtha": 307.07, "flow_kero": 92.33, "flow_lago": 412.56, "flow_residue": 948.38},
-    {"rco_rec_360": 5.8, "flow_rate": 1907.71, "crude_density": 869.98, "crude_api": 31.1312, "cot_degC": 348.58, "flash_zone_p_kgcm2": 1.61, "stripping_steam_flow": 15.79, "top_pa": 308.32, "kero_pa_flow_tph": 294.16, "lago_pa_flow_tph": 67.67, "top_temp_degC": 126.75, "lago_d86_95_degC": 248.21, "flow_offgas": 9.01265, "flow_lpg": 16.46, "flow_naphtha": 323.6, "flow_kero": 91.71, "flow_lago": 425.73, "flow_residue": 1041.2},
-    {"rco_rec_360": 6.1, "flow_rate": 1891.16, "crude_density": 869.33, "crude_api": 31.2528, "cot_degC": 346.76, "flash_zone_p_kgcm2": 1.66, "stripping_steam_flow": 15.0, "top_pa": 320.96, "kero_pa_flow_tph": 309.95, "lago_pa_flow_tph": 70.64, "top_temp_degC": 126.21, "lago_d86_95_degC": 246.47, "flow_offgas": 8.96795, "flow_lpg": 16.31, "flow_naphtha": 314.58, "flow_kero": 91.91, "flow_lago": 424.55, "flow_residue": 1034.84},
-    {"rco_rec_360": 2.6, "flow_rate": 1823.71, "crude_density": 866.97, "crude_api": 31.6958, "cot_degC": 346.35, "flash_zone_p_kgcm2": 1.64, "stripping_steam_flow": 15.31, "top_pa": 272.14, "kero_pa_flow_tph": 305.69, "lago_pa_flow_tph": 71.41, "top_temp_degC": 123.81, "lago_d86_95_degC": 240.05, "flow_offgas": 7.34009, "flow_lpg": 15.73, "flow_naphtha": 270.23, "flow_kero": 63.15, "flow_lago": 440.86, "flow_residue": 1026.4},
-    {"rco_rec_360": 7.1, "flow_rate": 1809.02, "crude_density": 871.85, "crude_api": 30.7823, "cot_degC": 346.8, "flash_zone_p_kgcm2": 1.63, "stripping_steam_flow": 15.2, "top_pa": 250.75, "kero_pa_flow_tph": 273.53, "lago_pa_flow_tph": 65.0, "top_temp_degC": 123.09, "lago_d86_95_degC": 238.26, "flow_offgas": 7.3813, "flow_lpg": 15.61, "flow_naphtha": 277.21, "flow_kero": 61.44, "flow_lago": 421.22, "flow_residue": 1026.16},
-    {"rco_rec_360": 7.5, "flow_rate": 1924.04, "crude_density": 869.46, "crude_api": 31.2284, "cot_degC": 347.65, "flash_zone_p_kgcm2": 1.69, "stripping_steam_flow": 15.5, "top_pa": 264.08, "kero_pa_flow_tph": 277.88, "lago_pa_flow_tph": 66.84, "top_temp_degC": 123.88, "lago_d86_95_degC": 242.58, "flow_offgas": 8.08068, "flow_lpg": 16.6, "flow_naphtha": 275.13, "flow_kero": 118.97, "flow_lago": 429.69, "flow_residue": 1075.57},
-    {"rco_rec_360": 2.9, "flow_rate": 1916.36, "crude_density": 869.09, "crude_api": 31.2977, "cot_degC": 347.785, "flash_zone_p_kgcm2": 1.7, "stripping_steam_flow": 17.24, "top_pa": 243.1, "kero_pa_flow_tph": 246.33, "lago_pa_flow_tph": 64.99, "top_temp_degC": 126.08, "lago_d86_95_degC": 243.61, "flow_offgas": 7.7656, "flow_lpg": 16.53, "flow_naphtha": 308.64, "flow_kero": 106.57, "flow_lago": 418.92, "flow_residue": 1057.93},
-    {"rco_rec_360": 8.8, "flow_rate": 1888.39, "crude_density": 865.99, "crude_api": 31.8805, "cot_degC": 348.38, "flash_zone_p_kgcm2": 1.7, "stripping_steam_flow": 15.36, "top_pa": 270.87, "kero_pa_flow_tph": 274.94, "lago_pa_flow_tph": 70.92, "top_temp_degC": 127.98, "lago_d86_95_degC": 242.7, "flow_offgas": 7.76686, "flow_lpg": 16.29, "flow_naphtha": 304.22, "flow_kero": 105.65, "flow_lago": 428.46, "flow_residue": 1026.0},
-    {"rco_rec_360": 8.1, "flow_rate": 1877.07, "crude_density": 864.75, "crude_api": 32.1147, "cot_degC": 348.76, "flash_zone_p_kgcm2": 1.71, "stripping_steam_flow": 15.33, "top_pa": 222.34, "kero_pa_flow_tph": 244.15, "lago_pa_flow_tph": 69.14, "top_temp_degC": 126.21, "lago_d86_95_degC": 239.98, "flow_offgas": 9.29921, "flow_lpg": 16.19, "flow_naphtha": 290.68, "flow_kero": 100.01, "flow_lago": 419.31, "flow_residue": 1041.58},
-    {"rco_rec_360": 6.9, "flow_rate": 1894.09, "crude_density": 869.8, "crude_api": 31.1648, "cot_degC": 348.4, "flash_zone_p_kgcm2": 1.71, "stripping_steam_flow": 15.41, "top_pa": 240.99, "kero_pa_flow_tph": 251.91, "lago_pa_flow_tph": 65.32, "top_temp_degC": 125.13, "lago_d86_95_degC": 239.91, "flow_offgas": 8.54171, "flow_lpg": 16.34, "flow_naphtha": 267.84, "flow_kero": 108.54, "flow_lago": 424.86, "flow_residue": 1067.97},
-    {"rco_rec_360": 5.6, "flow_rate": 1603.78, "crude_density": 867.16, "crude_api": 31.66, "cot_degC": 348.42, "flash_zone_p_kgcm2": 1.64, "stripping_steam_flow": 14.66, "top_pa": 148.67, "kero_pa_flow_tph": 170.24, "lago_pa_flow_tph": 67.11, "top_temp_degC": 126.49, "lago_d86_95_degC": 228.94, "flow_offgas": 7.84643, "flow_lpg": 13.84, "flow_naphtha": 221.86, "flow_kero": 76.2, "flow_lago": 361.13, "flow_residue": 922.9},
-    {"rco_rec_360": 10.1, "flow_rate": 1791.49, "crude_density": 863.14, "crude_api": 32.4199, "cot_degC": 346.22, "flash_zone_p_kgcm2": 1.89, "stripping_steam_flow": 13.78, "top_pa": 293.69, "kero_pa_flow_tph": 229.72, "lago_pa_flow_tph": 69.89, "top_temp_degC": 123.53, "lago_d86_95_degC": 239.23, "flow_offgas": 6.20066, "flow_lpg": 15.45, "flow_naphtha": 283.52, "flow_kero": 74.97, "flow_lago": 400.49, "flow_residue": 1010.86},
-    {"rco_rec_360": 12.6, "flow_rate": 1753.8, "crude_density": 860.41, "crude_api": 32.94, "cot_degC": 345.145, "flash_zone_p_kgcm2": 1.89, "stripping_steam_flow": 13.1, "top_pa": 177.65, "kero_pa_flow_tph": 203.52, "lago_pa_flow_tph": 67.66, "top_temp_degC": 126.28, "lago_d86_95_degC": 235.89, "flow_offgas": 7.86363, "flow_lpg": 15.13, "flow_naphtha": 268.71, "flow_kero": 90.4, "flow_lago": 392.54, "flow_residue": 979.16},
-    {"rco_rec_360": 12.7, "flow_rate": 1682.39, "crude_density": 851.86, "crude_api": 34.5905, "cot_degC": 339.66, "flash_zone_p_kgcm2": 1.71, "stripping_steam_flow": 11.51, "top_pa": 164.71, "kero_pa_flow_tph": 204.35, "lago_pa_flow_tph": 67.85, "top_temp_degC": 122.64, "lago_d86_95_degC": 233.72, "flow_offgas": 6.15007, "flow_lpg": 14.51, "flow_naphtha": 259.52, "flow_kero": 105.02, "flow_lago": 381.77, "flow_residue": 915.42},
-    {"rco_rec_360": 9.9, "flow_rate": 1802.02, "crude_density": 854.23, "crude_api": 34.1297, "cot_degC": 343.975, "flash_zone_p_kgcm2": 1.81, "stripping_steam_flow": 11.1, "top_pa": 170.09, "kero_pa_flow_tph": 212.59, "lago_pa_flow_tph": 63.27, "top_temp_degC": 125.0, "lago_d86_95_degC": 234.81, "flow_offgas": 6.03914, "flow_lpg": 15.55, "flow_naphtha": 237.01, "flow_kero": 107.79, "flow_lago": 392.51, "flow_residue": 1043.12},
-    {"rco_rec_360": 9.4, "flow_rate": 1749.55, "crude_density": 848.53, "crude_api": 35.2423, "cot_degC": 340.85, "flash_zone_p_kgcm2": 1.79, "stripping_steam_flow": 10.3, "top_pa": 162.44, "kero_pa_flow_tph": 187.12, "lago_pa_flow_tph": 65.72, "top_temp_degC": 125.95, "lago_d86_95_degC": 235.07, "flow_offgas": 5.50938, "flow_lpg": 15.09, "flow_naphtha": 261.84, "flow_kero": 99.92, "flow_lago": 379.95, "flow_residue": 987.24},
-    {"rco_rec_360": 19.2, "flow_rate": 1724.17, "crude_density": 857.19, "crude_api": 33.5577, "cot_degC": 344.79, "flash_zone_p_kgcm2": 1.8, "stripping_steam_flow": 10.7, "top_pa": 151.15, "kero_pa_flow_tph": 175.88, "lago_pa_flow_tph": 65.01, "top_temp_degC": 121.36, "lago_d86_95_degC": 232.02, "flow_offgas": 5.81373, "flow_lpg": 14.87, "flow_naphtha": 240.01, "flow_kero": 93.84, "flow_lago": 360.31, "flow_residue": 1009.33},
-    {"rco_rec_360": 11.6, "flow_rate": 1721.16, "crude_density": 865.24, "crude_api": 32.0221, "cot_degC": 342.045, "flash_zone_p_kgcm2": 1.89, "stripping_steam_flow": 12.66, "top_pa": 224.31, "kero_pa_flow_tph": 152.9, "lago_pa_flow_tph": 62.51, "top_temp_degC": 125.41, "lago_d86_95_degC": 231.64, "flow_offgas": 4.74384, "flow_lpg": 14.85, "flow_naphtha": 220.64, "flow_kero": 87.83, "flow_lago": 358.65, "flow_residue": 1034.45},
-    {"rco_rec_360": 6.3, "flow_rate": 1447.19, "crude_density": 858.26, "crude_api": 33.352, "cot_degC": 350.175, "flash_zone_p_kgcm2": 1.82, "stripping_steam_flow": 13.83, "top_pa": 209.99, "kero_pa_flow_tph": 155.96, "lago_pa_flow_tph": 59.55, "top_temp_degC": 123.98, "lago_d86_95_degC": 231.67, "flow_offgas": 3.88141, "flow_lpg": 12.48, "flow_naphtha": 209.51, "flow_kero": 85.38, "flow_lago": 344.82, "flow_residue": 791.12},
-    {"rco_rec_360": 8.4, "flow_rate": 1702.47, "crude_density": 864.5, "crude_api": 32.1621, "cot_degC": 344.67, "flash_zone_p_kgcm2": 1.96, "stripping_steam_flow": 11.71, "top_pa": 200.83, "kero_pa_flow_tph": 139.06, "lago_pa_flow_tph": 62.45, "top_temp_degC": 123.79, "lago_d86_95_degC": 234.29, "flow_offgas": 4.5012, "flow_lpg": 14.69, "flow_naphtha": 299.85, "flow_kero": 59.46, "flow_lago": 360.48, "flow_residue": 963.49},
-    {"rco_rec_360": 9.3, "flow_rate": 1799.49, "crude_density": 853.65, "crude_api": 34.2422, "cot_degC": 345.55, "flash_zone_p_kgcm2": 1.91, "stripping_steam_flow": 11.0, "top_pa": 250.0, "kero_pa_flow_tph": 184.41, "lago_pa_flow_tph": 61.55, "top_temp_degC": 126.85, "lago_d86_95_degC": 240.4, "flow_offgas": 5.07258, "flow_lpg": 15.52, "flow_naphtha": 321.58, "flow_kero": 78.88, "flow_lago": 399.6, "flow_residue": 978.84},
-    {"rco_rec_360": 8.3, "flow_rate": 1820.09, "crude_density": 860.07, "crude_api": 33.005, "cot_degC": 346.7, "flash_zone_p_kgcm2": 1.79, "stripping_steam_flow": 14.37, "top_pa": 265.94, "kero_pa_flow_tph": 158.06, "lago_pa_flow_tph": 60.02, "top_temp_degC": 126.88, "lago_d86_95_degC": 242.06, "flow_offgas": 5.4447, "flow_lpg": 15.7, "flow_naphtha": 312.8, "flow_kero": 70.15, "flow_lago": 395.53, "flow_residue": 1020.47},
-    {"rco_rec_360": 9.7, "flow_rate": 1730.08, "crude_density": 855.59, "crude_api": 33.8664, "cot_degC": 345.985, "flash_zone_p_kgcm2": 1.83, "stripping_steam_flow": 12.3, "top_pa": 200.0, "kero_pa_flow_tph": 165.82, "lago_pa_flow_tph": 60.01, "top_temp_degC": 126.52, "lago_d86_95_degC": 240.03, "flow_offgas": 5.51603, "flow_lpg": 14.92, "flow_naphtha": 275.51, "flow_kero": 94.14, "flow_lago": 367.08, "flow_residue": 972.91},
-    {"rco_rec_360": 9.9, "flow_rate": 1717.48, "crude_density": 851.68, "crude_api": 34.6256, "cot_degC": 346.95, "flash_zone_p_kgcm2": 1.91, "stripping_steam_flow": 11.48, "top_pa": 239.7, "kero_pa_flow_tph": 177.06, "lago_pa_flow_tph": 59.99, "top_temp_degC": 127.86, "lago_d86_95_degC": 242.83, "flow_offgas": 5.05891, "flow_lpg": 14.82, "flow_naphtha": 268.43, "flow_kero": 89.62, "flow_lago": 377.69, "flow_residue": 961.86},
-    {"rco_rec_360": 7.3, "flow_rate": 1639.29, "crude_density": 865.46, "crude_api": 31.9805, "cot_degC": 346.98, "flash_zone_p_kgcm2": 1.72, "stripping_steam_flow": 13.27, "top_pa": 240.02, "kero_pa_flow_tph": 147.44, "lago_pa_flow_tph": 60.26, "top_temp_degC": 121.77, "lago_d86_95_degC": 235.55, "flow_offgas": 6.0964, "flow_lpg": 14.14, "flow_naphtha": 236.83, "flow_kero": 99.43, "flow_lago": 351.11, "flow_residue": 931.68},
-    {"rco_rec_360": 9.1, "flow_rate": 1919.58, "crude_density": 866.82, "crude_api": 31.724, "cot_degC": 353.995, "flash_zone_p_kgcm2": 1.48, "stripping_steam_flow": 14.36, "top_pa": 475.15, "kero_pa_flow_tph": 511.96, "lago_pa_flow_tph": 143.25, "top_temp_degC": 119.01, "lago_d86_95_degC": 247.86, "flow_offgas": 3.7729, "flow_lpg": 16.56, "flow_naphtha": 309.55, "flow_kero": 66.37, "flow_lago": 510.31, "flow_residue": 1013.02},
-    {"rco_rec_360": 8.0, "flow_rate": 1831.34, "crude_density": 865.58, "crude_api": 31.9579, "cot_degC": 351.035, "flash_zone_p_kgcm2": 1.44, "stripping_steam_flow": 14.94, "top_pa": 294.5, "kero_pa_flow_tph": 328.72, "lago_pa_flow_tph": 111.46, "top_temp_degC": 128.42, "lago_d86_95_degC": 240.17, "flow_offgas": 4.112, "flow_lpg": 15.8, "flow_naphtha": 316.11, "flow_kero": 61.55, "flow_lago": 435.68, "flow_residue": 998.09}
+    {"rco_rec_360": 6.30, "flow_rate": 1847.17, "crude_density": 852.9, "crude_api": 34.3938, "cot_degC": 350.120, "flash_zone_p_kgcm2": 1.43, "stripping_steam_flow": 13.20, "top_pa": 1798.64, "kero_pa_flow_tph": 415.00, "lago_pa_flow_tph": 939.90, "top_temp_degC": 120.26, "lago_d86_95_degC": 243.27, "flow_offgas": 6.85000, "flow_lpg": 17.8, "flow_naphtha": 332.64, "flow_kero": 78.36, "flow_lago": 442.39, "flow_residue": 978.09},
+    {"rco_rec_360": 6.25, "flow_rate": 1918.67, "crude_density": 859.4, "crude_api": 33.1256, "cot_degC": 354.775, "flash_zone_p_kgcm2": 1.45, "stripping_steam_flow": 13.12, "top_pa": 1470.64, "kero_pa_flow_tph": 414.96, "lago_pa_flow_tph": 957.20, "top_temp_degC": 117.21, "lago_d86_95_degC": 250.47, "flow_offgas": 3.67757, "flow_lpg": 21.6, "flow_naphtha": 332.98, "flow_kero": 106.20, "flow_lago": 434.00, "flow_residue": 1021.23},
+    {"rco_rec_360": 14.50, "flow_rate": 1810.48, "crude_density": 849.9, "crude_api": 34.9755, "cot_degC": 354.825, "flash_zone_p_kgcm2": 1.50, "stripping_steam_flow": 13.50, "top_pa": 1801.69, "kero_pa_flow_tph": 415.00, "lago_pa_flow_tph": 951.76, "top_temp_degC": 118.01, "lago_d86_95_degC": 248.21, "flow_offgas": 4.09316, "flow_lpg": 20.7, "flow_naphtha": 338.97, "flow_kero": 104.56, "flow_lago": 454.65, "flow_residue": 897.09},
+    {"rco_rec_360": 6.30, "flow_rate": 1677.31, "crude_density": 863.0, "crude_api": 32.4427, "cot_degC": 356.170, "flash_zone_p_kgcm2": 1.42, "stripping_steam_flow": 13.84, "top_pa": 1631.12, "kero_pa_flow_tph": 415.00, "lago_pa_flow_tph": 930.89, "top_temp_degC": 113.60, "lago_d86_95_degC": 243.76, "flow_offgas": 2.47341, "flow_lpg": 17.4, "flow_naphtha": 274.71, "flow_kero": 74.75, "flow_lago": 403.54, "flow_residue": 943.73},
+    {"rco_rec_360": 2.00, "flow_rate": 1549.10, "crude_density": 867.9, "crude_api": 31.5190, "cot_degC": 357.890, "flash_zone_p_kgcm2": 1.36, "stripping_steam_flow": 14.74, "top_pa": 1635.16, "kero_pa_flow_tph": 414.04, "lago_pa_flow_tph": 809.37, "top_temp_degC": 109.78, "lago_d86_95_degC": 243.61, "flow_offgas": 2.40643, "flow_lpg": 16.3, "flow_naphtha": 248.36, "flow_kero": 82.75, "flow_lago": 355.85, "flow_residue": 870.43},
+    {"rco_rec_360": 2.90, "flow_rate": 1366.14, "crude_density": 849.4, "crude_api": 35.0656, "cot_degC": 358.645, "flash_zone_p_kgcm2": 1.37, "stripping_steam_flow": 14.00, "top_pa": 1542.40, "kero_pa_flow_tph": 415.00, "lago_pa_flow_tph": 841.57, "top_temp_degC": 114.70, "lago_d86_95_degC": 242.92, "flow_offgas": 2.00850, "flow_lpg": 14.2, "flow_naphtha": 236.45, "flow_kero": 83.46, "flow_lago": 351.23, "flow_residue": 709.18},
+    {"rco_rec_360": 6.80, "flow_rate": 1827.41, "crude_density": 866.6, "crude_api": 31.7730, "cot_degC": 351.285, "flash_zone_p_kgcm2": 1.48, "stripping_steam_flow": 13.90, "top_pa": 1897.76, "kero_pa_flow_tph": 415.00, "lago_pa_flow_tph": 1016.25, "top_temp_degC": 121.36, "lago_d86_95_degC": 244.17, "flow_offgas": 3.79992, "flow_lpg": 14.3, "flow_naphtha": 307.79, "flow_kero": 64.03, "flow_lago": 466.04, "flow_residue": 1021.18},
+    {"rco_rec_360": 5.90, "flow_rate": 1609.22, "crude_density": 854.9, "crude_api": 34.0018, "cot_degC": 354.230, "flash_zone_p_kgcm2": 1.43, "stripping_steam_flow": 14.00, "top_pa": 1440.82, "kero_pa_flow_tph": 415.00, "lago_pa_flow_tph": 1033.69, "top_temp_degC": 121.95, "lago_d86_95_degC": 242.87, "flow_offgas": 2.13730, "flow_lpg": 14.1, "flow_naphtha": 290.58, "flow_kero": 57.21, "flow_lago": 419.08, "flow_residue": 891.33},
+    {"rco_rec_360": 3.80, "flow_rate": 1491.72, "crude_density": 853.0, "crude_api": 34.3646, "cot_degC": 359.015, "flash_zone_p_kgcm2": 1.42, "stripping_steam_flow": 15.90, "top_pa": 1296.78, "kero_pa_flow_tph": 415.00, "lago_pa_flow_tph": 855.22, "top_temp_degC": 117.91, "lago_d86_95_degC": 249.50, "flow_offgas": 5.76393, "flow_lpg": 10.9, "flow_naphtha": 324.65, "flow_kero": 75.83, "flow_lago": 386.87, "flow_residue": 766.75},
+    {"rco_rec_360": 5.70, "flow_rate": 1253.22, "crude_density": 859.6, "crude_api": 33.1007, "cot_degC": 358.550, "flash_zone_p_kgcm2": 1.35, "stripping_steam_flow": 13.99, "top_pa": 1329.01, "kero_pa_flow_tph": 415.00, "lago_pa_flow_tph": 876.26, "top_temp_degC": 115.92, "lago_d86_95_degC": 248.91, "flow_offgas": 0.68082, "flow_lpg": 15.2, "flow_naphtha": 195.74, "flow_kero": 68.45, "flow_lago": 354.82, "flow_residue": 631.37},
+    {"rco_rec_360": 5.70, "flow_rate": 1926.91, "crude_density": 855.5, "crude_api": 33.8780, "cot_degC": 347.955, "flash_zone_p_kgcm2": 1.56, "stripping_steam_flow": 17.50, "top_pa": 1606.35, "kero_pa_flow_tph": 415.00, "lago_pa_flow_tph": 973.49, "top_temp_degC": 116.12, "lago_d86_95_degC": 246.93, "flow_offgas": 4.46463, "flow_lpg": 18.5, "flow_naphtha": 356.26, "flow_kero": 80.72, "flow_lago": 472.45, "flow_residue": 1009.91},
+    {"rco_rec_360": 4.60, "flow_rate": 1954.94, "crude_density": 1005.9, "crude_api": 9.1616, "cot_degC": 350.210, "flash_zone_p_kgcm2": 1.49, "stripping_steam_flow": 17.98, "top_pa": 1980.45, "kero_pa_flow_tph": 415.00, "lago_pa_flow_tph": 997.60, "top_temp_degC": 114.04, "lago_d86_95_degC": 250.31, "flow_offgas": 5.67824, "flow_lpg": 19.8, "flow_naphtha": 337.89, "flow_kero": 126.69, "flow_lago": 411.36, "flow_residue": 1059.74},
+    {"rco_rec_360": 6.00, "flow_rate": 1955.56, "crude_density": 845.3, "crude_api": 35.8735, "cot_degC": 345.885, "flash_zone_p_kgcm2": 1.60, "stripping_steam_flow": 14.24, "top_pa": 2250.08, "kero_pa_flow_tph": 415.00, "lago_pa_flow_tph": 1025.37, "top_temp_degC": 117.89, "lago_d86_95_degC": 249.05, "flow_offgas": 6.71467, "flow_lpg": 16.3, "flow_naphtha": 371.91, "flow_kero": 128.90, "flow_lago": 455.70, "flow_residue": 1021.55},
+    {"rco_rec_360": 9.70, "flow_rate": 1903.98, "crude_density": 837.5, "crude_api": 37.4303, "cot_degC": 339.700, "flash_zone_p_kgcm2": 1.72, "stripping_steam_flow": 11.98, "top_pa": 2295.02, "kero_pa_flow_tph": 415.00, "lago_pa_flow_tph": 1030.20, "top_temp_degC": 122.13, "lago_d86_95_degC": 246.84, "flow_offgas": 6.60169, "flow_lpg": 17.0, "flow_naphtha": 427.89, "flow_kero": 128.61, "flow_lago": 435.34, "flow_residue": 939.22},
+    {"rco_rec_360": 5.30, "flow_rate": 1852.52, "crude_density": 863.1, "crude_api": 32.4218, "cot_degC": 349.370, "flash_zone_p_kgcm2": 1.50, "stripping_steam_flow": 17.00, "top_pa": 2058.84, "kero_pa_flow_tph": 415.00, "lago_pa_flow_tph": 1037.50, "top_temp_degC": 118.36, "lago_d86_95_degC": 253.46, "flow_offgas": 3.47714, "flow_lpg": 15.9, "flow_naphtha": 306.23, "flow_kero": 105.26, "flow_lago": 454.95, "flow_residue": 1020.43},
+    {"rco_rec_360": 4.40, "flow_rate": 1903.44, "crude_density": 852.8, "crude_api": 34.3996, "cot_degC": 348.055, "flash_zone_p_kgcm2": 1.55, "stripping_steam_flow": 17.00, "top_pa": 2218.97, "kero_pa_flow_tph": 415.00, "lago_pa_flow_tph": 1038.79, "top_temp_degC": 121.27, "lago_d86_95_degC": 253.36, "flow_offgas": 4.85334, "flow_lpg": 15.0, "flow_naphtha": 340.50, "flow_kero": 111.76, "flow_lago": 474.09, "flow_residue": 996.26},
+    {"rco_rec_360": 2.50, "flow_rate": 1918.92, "crude_density": 855.2, "crude_api": 33.9380, "cot_degC": 350.020, "flash_zone_p_kgcm2": 1.59, "stripping_steam_flow": 17.70, "top_pa": 2033.84, "kero_pa_flow_tph": 415.00, "lago_pa_flow_tph": 1023.24, "top_temp_degC": 116.67, "lago_d86_95_degC": 249.48, "flow_offgas": 4.69515, "flow_lpg": 19.0, "flow_naphtha": 347.83, "flow_kero": 97.03, "flow_lago": 448.48, "flow_residue": 1045.83},
+    {"rco_rec_360": 2.00, "flow_rate": 1907.06, "crude_density": 851.9, "crude_api": 34.5807, "cot_degC": 349.615, "flash_zone_p_kgcm2": 1.61, "stripping_steam_flow": 15.15, "top_pa": 2050.57, "kero_pa_flow_tph": 415.00, "lago_pa_flow_tph": 1002.30, "top_temp_degC": 119.53, "lago_d86_95_degC": 250.35, "flow_offgas": 4.11358, "flow_lpg": 16.9, "flow_naphtha": 352.80, "flow_kero": 112.57, "flow_lago": 451.35, "flow_residue": 1008.93},
+    {"rco_rec_360": 5.80, "flow_rate": 1932.69, "crude_density": 846.2, "crude_api": 35.6955, "cot_degC": 350.255, "flash_zone_p_kgcm2": 1.68, "stripping_steam_flow": 17.89, "top_pa": 2181.01, "kero_pa_flow_tph": 415.00, "lago_pa_flow_tph": 1003.59, "top_temp_degC": 121.70, "lago_d86_95_degC": 253.09, "flow_offgas": 6.23427, "flow_lpg": 16.6, "flow_naphtha": 355.93, "flow_kero": 114.39, "flow_lago": 476.78, "flow_residue": 996.47},
+    {"rco_rec_360": 5.80, "flow_rate": 1918.36, "crude_density": 855.1, "crude_api": 33.9573, "cot_degC": 348.815, "flash_zone_p_kgcm2": 1.56, "stripping_steam_flow": 16.78, "top_pa": 2257.26, "kero_pa_flow_tph": 415.00, "lago_pa_flow_tph": 1041.04, "top_temp_degC": 121.17, "lago_d86_95_degC": 251.37, "flow_offgas": 4.87445, "flow_lpg": 13.3, "flow_naphtha": 357.87, "flow_kero": 110.87, "flow_lago": 459.52, "flow_residue": 1011.99},
+    {"rco_rec_360": 6.50, "flow_rate": 1936.50, "crude_density": 860.6, "crude_api": 32.9133, "cot_degC": 349.160, "flash_zone_p_kgcm2": 1.51, "stripping_steam_flow": 18.48, "top_pa": 2318.51, "kero_pa_flow_tph": 415.00, "lago_pa_flow_tph": 1031.71, "top_temp_degC": 117.64, "lago_d86_95_degC": 251.18, "flow_offgas": 3.58797, "flow_lpg": 11.3, "flow_naphtha": 316.25, "flow_kero": 113.15, "flow_lago": 456.90, "flow_residue": 1070.99},
+    {"rco_rec_360": 7.50, "flow_rate": 1930.41, "crude_density": 852.0, "crude_api": 34.5554, "cot_degC": 347.295, "flash_zone_p_kgcm2": 1.61, "stripping_steam_flow": 15.58, "top_pa": 2269.93, "kero_pa_flow_tph": 415.00, "lago_pa_flow_tph": 1044.50, "top_temp_degC": 124.66, "lago_d86_95_degC": 250.38, "flow_offgas": 4.49535, "flow_lpg": 9.5, "flow_naphtha": 385.91, "flow_kero": 116.01, "flow_lago": 449.56, "flow_residue": 978.09},
+    {"rco_rec_360": 17.50, "flow_rate": 1918.27, "crude_density": 851.3, "crude_api": 34.7017, "cot_degC": 345.850, "flash_zone_p_kgcm2": 1.61, "stripping_steam_flow": 16.82, "top_pa": 2156.23, "kero_pa_flow_tph": 415.00, "lago_pa_flow_tph": 1044.59, "top_temp_degC": 121.20, "lago_d86_95_degC": 248.86, "flow_offgas": 5.82920, "flow_lpg": 12.0, "flow_naphtha": 364.45, "flow_kero": 115.22, "flow_lago": 455.99, "flow_residue": 980.88},
+    {"rco_rec_360": 9.00, "flow_rate": 1927.75, "crude_density": 850.1, "crude_api": 34.9265, "cot_degC": 347.875, "flash_zone_p_kgcm2": 1.64, "stripping_steam_flow": 16.39, "top_pa": 2270.73, "kero_pa_flow_tph": 415.00, "lago_pa_flow_tph": 1044.28, "top_temp_degC": 123.48, "lago_d86_95_degC": 251.83, "flow_offgas": 6.69661, "flow_lpg": 9.8, "flow_naphtha": 368.87, "flow_kero": 132.25, "flow_lago": 455.55, "flow_residue": 980.66},
+    {"rco_rec_360": 9.50, "flow_rate": 1923.81, "crude_density": 848.7, "crude_api": 35.2089, "cot_degC": 347.885, "flash_zone_p_kgcm2": 1.67, "stripping_steam_flow": 15.40, "top_pa": 2264.29, "kero_pa_flow_tph": 415.00, "lago_pa_flow_tph": 1044.98, "top_temp_degC": 124.13, "lago_d86_95_degC": 251.27, "flow_offgas": 6.43440, "flow_lpg": 12.7, "flow_naphtha": 392.29, "flow_kero": 122.13, "flow_lago": 435.13, "flow_residue": 978.07},
+    {"rco_rec_360": 8.60, "flow_rate": 1912.23, "crude_density": 847.3, "crude_api": 35.4765, "cot_degC": 344.005, "flash_zone_p_kgcm2": 1.70, "stripping_steam_flow": 16.22, "top_pa": 2245.60, "kero_pa_flow_tph": 415.00, "lago_pa_flow_tph": 1045.00, "top_temp_degC": 123.75, "lago_d86_95_degC": 252.06, "flow_offgas": 6.38299, "flow_lpg": 14.9, "flow_naphtha": 409.10, "flow_kero": 130.82, "flow_lago": 421.53, "flow_residue": 948.96},
+    {"rco_rec_360": 7.50, "flow_rate": 1901.46, "crude_density": 854.6, "crude_api": 34.0502, "cot_degC": 342.505, "flash_zone_p_kgcm2": 1.64, "stripping_steam_flow": 16.46, "top_pa": 2257.09, "kero_pa_flow_tph": 415.00, "lago_pa_flow_tph": 1042.68, "top_temp_degC": 120.44, "lago_d86_95_degC": 247.37, "flow_offgas": 6.99080, "flow_lpg": 17.2, "flow_naphtha": 376.86, "flow_kero": 109.58, "flow_lago": 416.74, "flow_residue": 995.98}
 ]
 
 def get_demo_dataframe():
@@ -202,7 +165,6 @@ def init_db():
     
     defaults = [
         ('cot_degc', -0.052),
-        ('cot_avg_degc', -0.052),
         ('stripping_steam_flow', -0.165),
         ('flash_zone_p_kgcm2', 1.150),
         ('crude_api', -0.075),
@@ -233,7 +195,6 @@ def get_calibrated_slopes():
     ''')
     defaults = [
         ('cot_degc', -0.052),
-        ('cot_avg_degc', -0.052),
         ('stripping_steam_flow', -0.165),
         ('flash_zone_p_kgcm2', 1.150),
         ('crude_api', -0.075),
@@ -367,47 +328,27 @@ def softmax(x):
     e_x = np.exp(x - np.max(x, axis=-1, keepdims=True))
     return e_x / np.sum(e_x, axis=-1, keepdims=True)
 
-def align_df_to_scaler(scaler, X_df, baseline_stats):
-    if hasattr(scaler, "feature_names_in_"):
-        expected_cols = list(scaler.feature_names_in_)
-        aligned_df = pd.DataFrame(index=X_df.index)
-        for col in expected_cols:
-            if col in X_df.columns:
-                aligned_df[col] = X_df[col]
-            else:
-                match = [c for c in X_df.columns if c.strip().lower().replace(" ", "_") == col.strip().lower().replace(" ", "_")]
-                if match:
-                    aligned_df[col] = X_df[match[0]]
-                else:
-                    aligned_df[col] = baseline_stats.get(f'mean_{col}', 0.0)
-        return aligned_df[expected_cols]
-    return X_df
-
 def predict_yields_with_physics(yield_dict, X_df):
+    """
+    Natively picklable physics-informed multi-cut yield prediction function.
+    Eliminates _pickle.PicklingError while guaranteeing mass conservation.
+    Includes calibrated thermodynamic saturation inflection knee (tau = 6.0).
+    """
     scaler = yield_dict['scaler']
     ml_model = yield_dict['ml_model']
     linear_reg = yield_dict['linear_reg']
     flow_targets = yield_dict['flow_targets']
     baseline_stats = yield_dict['baseline_stats']
 
-    X_eval = align_df_to_scaler(scaler, X_df, baseline_stats)
-    X_scaled = scaler.transform(X_eval)
+    X_scaled = scaler.transform(X_df)
     ml_preds = ml_model.predict(X_scaled)
     linear_preds = softmax(linear_reg.predict(X_scaled))
     base_yields = 0.70 * ml_preds + 0.30 * linear_preds
 
-    # Use bulk COT_avg if present in X_eval/X_df, otherwise fall back to cot_degC
-    cot_avg_candidates = [c for c in X_eval.columns if 'cot' in c.lower() and 'avg' in c.lower()]
-    if cot_avg_candidates:
-        cot = X_eval[cot_avg_candidates[0]].values
-    elif 'cot_degC' in X_eval:
-        cot = X_eval['cot_degC'].values
-    else:
-        cot = baseline_stats['mean_cot']
-
-    fzp = X_eval['flash_zone_p_kgcm2'].values if 'flash_zone_p_kgcm2' in X_eval else baseline_stats['mean_p']
-    steam = X_eval['stripping_steam_flow'].values if 'stripping_steam_flow' in X_eval else baseline_stats['mean_steam']
-    api = X_eval['crude_api'].values if 'crude_api' in X_eval else baseline_stats.get('mean_api', 34.0)
+    cot = X_df['cot_degC'].values if 'cot_degC' in X_df else baseline_stats['mean_cot']
+    fzp = X_df['flash_zone_p_kgcm2'].values if 'flash_zone_p_kgcm2' in X_df else baseline_stats['mean_p']
+    steam = X_df['stripping_steam_flow'].values if 'stripping_steam_flow' in X_df else baseline_stats['mean_steam']
+    api = X_df['crude_api'].values if 'crude_api' in X_df else baseline_stats.get('mean_api', 34.0)
 
     delta_severity = (
         (cot - baseline_stats['mean_cot'])
@@ -470,22 +411,7 @@ def build_and_fit_rco_model(X, y):
 
 def predict_rco_with_physics_anchor(model, feature_names, bounds, X_df):
     active_slopes = get_calibrated_slopes()
-    
-    # Safely align columns and fallback if any feature name or casing differs
-    aligned_df = pd.DataFrame(index=X_df.index)
-    for col in feature_names:
-        if col in X_df.columns:
-            aligned_df[col] = X_df[col]
-        else:
-            match = [c for c in X_df.columns if c.strip().lower().replace(" ", "_") == col.strip().lower().replace(" ", "_")]
-            if match:
-                aligned_df[col] = X_df[match[0]]
-            elif col in bounds:
-                aligned_df[col] = (bounds[col][0] + bounds[col][1]) / 2.0
-            else:
-                aligned_df[col] = 0.0
-
-    X_eval = aligned_df[feature_names].copy().reset_index(drop=True)
+    X_eval = X_df[feature_names].copy().reset_index(drop=True)
     tree_preds = model.predict(X_eval)
     final_preds = []
     for idx, row in X_eval.iterrows():
@@ -588,7 +514,6 @@ def train_default_guest_model_if_missing():
             "flow_targets": flow_cols,
             "state_targets": state_cols,
             "crude_col": crude_tag,
-            "cot_estimator": None,
             "baseline_stats": baseline_stats,
             "training_rows": len(df),
             "last_known_inputs": df[input_cols].iloc[0].to_dict()
@@ -644,7 +569,7 @@ if st.session_state["role"] == "admin":
 page = st.sidebar.radio("Navigation", nav_options, index=1)
 
 # ==============================================================================
-# PAGE 1: MODEL TRAINING & INGESTION (ROBUST CRUDE, COT AVG & 6-CUT SELECTION)
+# PAGE 1: MODEL TRAINING & INGESTION (ROBUST CRUDE & 6-CUT SELECTION)
 # ==============================================================================
 if page == "1. Model Training & DCS Upload":
     st.header("⚙️ Column Data Ingestion & Model Training")
@@ -701,121 +626,50 @@ if page == "1. Model Training & DCS Upload":
     if not detected_crude:
         detected_crude = df.columns[1] if len(df.columns) > 1 else df.columns[0]
 
-    # 1b. Auto-detect COT Max and COT Average columns
-    cot_max_candidates = [
-        c for c in df.columns 
-        if ('cot' in c.lower() and 'avg' not in c.lower() and 'average' not in c.lower())
-    ]
-    detected_cot_max = cot_max_candidates[0] if cot_max_candidates else None
-
-    cot_avg_candidates = [
-        c for c in df.columns 
-        if 'cot' in c.lower() and ('avg' in c.lower() or 'average' in c.lower())
-    ]
-    detected_cot_avg = cot_avg_candidates[0] if cot_avg_candidates else None
-
     # 2. Target candidate detection
     rco_target_candidates = [c for c in df.columns if 'rco' in str(c).lower() or '360' in str(c).lower()]
     default_rco_col = rco_target_candidates[0] if rco_target_candidates else None
 
-    # 3. Clean inputs (Prefer COT_avg if present in sheet, otherwise COT_max; also include any crude blend _pct tags)
-    primary_cot_default = detected_cot_avg if detected_cot_avg else (detected_cot_max if detected_cot_max else 'cot_degC')
-    detected_blend_cols = [
+    # 3. Clean inputs (Strictly exclude RCO quality target from inputs)
+    clean_default_inputs = [c for c in [detected_crude, 'crude_api', 'cot_degC', 'flash_zone_p_kgcm2', 'stripping_steam_flow'] if c in df.columns]
+
+    # 4. Strict Product Cuts (Pumparounds are strictly banned from Y1)
+    valid_product_cuts = [
         c for c in df.columns 
-        if any(k in c.strip().lower() for k in ['_pct', 'blend', 'mix', 'comp']) 
-        and 'rec_360' not in c.strip().lower()
+        if any(cut in c.lower() for cut in ['offgas', 'lpg', 'naphtha', 'nap', 'kero', 'lago', 'hago', 'residue'])
+        and not any(pa in c.lower() for pa in ['_pa', 'top_pa', 'reflux'])
         and c != detected_crude
     ]
-    clean_default_inputs = [
-        c for c in [detected_crude, 'crude_api', primary_cot_default, 'flash_zone_p_kgcm2', 'stripping_steam_flow'] + detected_blend_cols 
-        if c in df.columns
-    ]
+    if not valid_product_cuts:
+        valid_product_cuts = [c for c in ['flow_offgas', 'flow_lpg', 'flow_LPG', 'flow_naphtha', 'flow_kero', 'flow_lago', 'flow_residue'] if c in df.columns]
 
-    # 4. Strict Product Cuts: Exclude pumparounds and quality tags
-    banned_y1_keywords = ['_pa', 'top_pa', 'reflux', 'd86', 'astm', 'degc', 'temp', 'density', 'api', 'rec_360']
-    expected_cuts_keywords = ['offgas', 'lpg', 'naphtha', 'kero', 'lago', 'residue']
-    
-    valid_product_cuts = []
-    for kw in expected_cuts_keywords:
-        for c in df.columns:
-            c_low = c.strip().lower()
-            if kw in c_low and not any(ban in c_low for ban in banned_y1_keywords) and c != detected_crude:
-                if c not in valid_product_cuts:
-                    valid_product_cuts.append(c)
-                break
+    # 5. Internal states strictly for Y2
+    default_states = [c for c in ['top_temp_degC', 'lago_d86_95_degC', 'top_pa', 'kero_pa_flow_tph', 'lago_pa_flow_tph'] if c in df.columns]
 
-    if len(valid_product_cuts) < 6:
-        standard_names = ['flow_offgas', 'flow_lpg', 'flow_LPG', 'flow_naphtha', 'flow_kero', 'flow_lago', 'flow_residue']
-        for sn in standard_names:
-            for c in df.columns:
-                if c.strip().lower() == sn.lower() and c not in valid_product_cuts and c != detected_crude:
-                    valid_product_cuts.append(c)
-
-    # 5. Internal states strictly for Y2 (Completely excluding lago_d86_95_degC)
-    default_states = [
-        c for c in ['top_temp_degC', 'top_pa', 'kero_pa_flow_tph', 'lago_pa_flow_tph'] 
-        if c in df.columns and 'd86' not in c.lower()
-    ]
-
-    # Allow full visibility and wrapping of multi-select pill tags
-    st.markdown("""
-        <style>
-            div[data-baseweb="select"] > div {
-                flex-wrap: wrap !important;
-                overflow-x: auto !important;
-                max-height: 120px !important;
-                overflow-y: auto !important;
-            }
-            div[data-baseweb="tag"] {
-                margin: 2px !important;
-            }
-        </style>
-    """, unsafe_allow_html=True)
-    
     c1, c2, c3 = st.columns(3)
     input_cols = c1.multiselect(
         "Inputs (X)", 
         list(df.columns), 
         default=clean_default_inputs,
-        key="inputs_multiselect_v5"
+        key="inputs_multiselect_v4"
     )
     flow_cols = c2.multiselect(
         "Product Flows (Y1) [Includes LPG]", 
         list(df.columns), 
         default=valid_product_cuts,
-        key="flow_cols_multiselect_v5"
+        key="flow_cols_multiselect_v4"
     )
     state_cols = c3.multiselect(
         "Predicted States & Qualities (Y2)", 
         list(df.columns), 
         default=default_states,
-        key="states_multiselect_v5"
+        key="states_multiselect_v4"
     )
-
     crude_col = c1.selectbox(
         "Crude Inlet Flow Tag", 
         list(df.columns), 
         index=list(df.columns).index(detected_crude) if detected_crude in list(df.columns) else 0,
-        key="crude_inlet_select_v5"
-    )
-
-    cot_max_options = ["None"] + list(df.columns)
-    cot_max_default_idx = cot_max_options.index(detected_cot_max) if detected_cot_max in cot_max_options else 0
-    cot_max_col = c1.selectbox(
-        "COT Max Tag (Hottest Pass)", 
-        options=cot_max_options, 
-        index=cot_max_default_idx,
-        key="cot_max_select_v5"
-    )
-
-    cot_avg_options = ["None (Use COT Max directly)"] + list(df.columns)
-    cot_avg_default_idx = cot_avg_options.index(detected_cot_avg) if detected_cot_avg in cot_avg_options else 0
-    cot_avg_col = c3.selectbox(
-        "COT Average Tag (8-Pass Bulk Avg)", 
-        options=cot_avg_options, 
-        index=cot_avg_default_idx,
-        key="cot_avg_select_v5",
-        help="Select your 8-pass average COT column. When provided, a Ridge transfer model is pre-trained to estimate COT_avg from COT_max, and both RCO and Yield engines train on true bulk COT_avg."
+        key="crude_inlet_select_v4"
     )
     
     rco_col = None
@@ -824,7 +678,7 @@ if page == "1. Model Training & DCS Upload":
             "RCO Recovery Target Column", 
             options=list(df.columns), 
             index=list(df.columns).index(default_rco_col),
-            key="rco_target_select_v5"
+            key="rco_target_select_v4"
         )
 
     save_as_protected = False
@@ -837,31 +691,10 @@ if page == "1. Model Training & DCS Upload":
             model_tag = c_save2.text_input("Protected Model Tag", value=f"{st.session_state['username']}_v1")
 
     if st.button("🚀 Train Digital Twin", type="primary"):
-        with st.spinner("Training digital twin (Stage 1: COT Ridge Estimator + Stage 2: 6-Cut Yield & RCO Engines)..."):
-            use_cot_transfer = (
-                cot_max_col != "None" 
-                and cot_avg_col != "None (Use COT Max directly)" 
-                and cot_max_col != cot_avg_col
-                and cot_max_col in df.columns 
-                and cot_avg_col in df.columns
-            )
-
-            # Ensure the core engines use COT_avg (true bulk enthalpy) when COT transfer is enabled
-            effective_input_cols = list(input_cols)
-            if use_cot_transfer:
-                if cot_max_col in effective_input_cols:
-                    idx_pos = effective_input_cols.index(cot_max_col)
-                    if cot_avg_col not in effective_input_cols:
-                        effective_input_cols[idx_pos] = cot_avg_col
-                    else:
-                        effective_input_cols.remove(cot_max_col)
-                elif cot_avg_col not in effective_input_cols:
-                    effective_input_cols.append(cot_avg_col)
-
+        with st.spinner("Training digital twin with robust scikit-learn dictionary architecture..."):
             needed_cols = []
-            extra_cot_cols = [cot_max_col, cot_avg_col] if use_cot_transfer else []
-            for c in (effective_input_cols + flow_cols + state_cols + [crude_col] + ([rco_col] if rco_col else []) + extra_cot_cols):
-                if c and c not in needed_cols and c in df.columns:
+            for c in (input_cols + flow_cols + state_cols + [crude_col] + ([rco_col] if rco_col else [])):
+                if c not in needed_cols and c in df.columns:
                     needed_cols.append(c)
 
             clean_df = df.loc[:, ~df.columns.duplicated()].copy().reset_index(drop=True)
@@ -877,45 +710,20 @@ if page == "1. Model Training & DCS Upload":
             valid_df = clean_df[valid_mask].copy().reset_index(drop=True)
 
             if valid_df.empty:
-                st.error("❌ Mass balance error: Cleaned data does not close within ±5% tolerance.")
+                st.error("❌ Mass balance error: Cleaned data does not close within tolerance.")
                 st.stop()
 
-            # Stage 1: Train Ridge COT_max -> COT_avg Transfer Estimator if both columns were provided
-            cot_estimator_dict = None
-            cot_ridge_r2 = None
-            if use_cot_transfer:
-                est_feats = [c for c in [cot_max_col, crude_col, 'crude_api'] if c in valid_df.columns]
-                est_X = valid_df[est_feats]
-                est_y = valid_df[cot_avg_col]
-
-                cot_ridge = Ridge(alpha=5.0)
-                cot_ridge.fit(est_X, est_y)
-                cot_ridge_r2 = float(r2_score(est_y, cot_ridge.predict(est_X)))
-                mean_skew = float((valid_df[cot_max_col] - valid_df[cot_avg_col]).mean())
-
-                cot_estimator_dict = {
-                    "model": cot_ridge,
-                    "features": est_feats,
-                    "cot_max_col": cot_max_col,
-                    "cot_avg_col": cot_avg_col,
-                    "mean_skew": mean_skew,
-                    "r2": cot_ridge_r2
-                }
-
-            # Stage 2: Train 6-Cut Yield Engine & RCO Engine on true bulk enthalpy
             yield_targets = valid_df[flow_cols].div(crude_series[valid_mask].values, axis=0)
             X_tr, X_te, yf_tr, yf_te, ys_tr, ys_te = train_test_split(
-                valid_df[effective_input_cols], yield_targets, valid_df[state_cols], test_size=0.15, random_state=42
+                valid_df[input_cols], yield_targets, valid_df[state_cols], test_size=0.15, random_state=42
             )
 
-            active_cot_col = cot_avg_col if use_cot_transfer else (cot_max_col if cot_max_col != "None" else 'cot_degC')
             baseline_stats = {
-                'mean_cot': float(valid_df[active_cot_col].mean()) if active_cot_col in valid_df.columns else 350.0,
+                'mean_cot': float(valid_df['cot_degC'].mean()) if 'cot_degC' in valid_df.columns else 350.0,
                 'mean_p': float(valid_df['flash_zone_p_kgcm2'].mean()) if 'flash_zone_p_kgcm2' in valid_df.columns else 1.50,
                 'mean_steam': float(valid_df['stripping_steam_flow'].mean()) if 'stripping_steam_flow' in valid_df.columns else 15.0,
                 'mean_api': float(valid_df['crude_api'].mean()) if 'crude_api' in valid_df.columns else 34.0,
-                'mean_rco_rec_360': float(valid_df[rco_col].mean()) if (rco_col and rco_col in valid_df.columns) else 6.60,
-                'mean_cot_skew': cot_estimator_dict["mean_skew"] if cot_estimator_dict else 0.0
+                'mean_rco_rec_360': float(valid_df[rco_col].mean()) if (rco_col and rco_col in valid_df.columns) else 6.60
             }
 
             scaler_yields = StandardScaler()
@@ -941,13 +749,9 @@ if page == "1. Model Training & DCS Upload":
             model_states.fit(scaler_states.fit_transform(X_tr), ys_tr)
 
             if rco_col and rco_col in valid_df.columns:
-                rco_model, rco_feats, rco_bounds, rco_r2 = build_and_fit_rco_model(valid_df[effective_input_cols], valid_df[rco_col])
+                rco_model, rco_feats, rco_bounds, rco_r2 = build_and_fit_rco_model(valid_df[input_cols], valid_df[rco_col])
             else:
-                rco_model, rco_feats, rco_bounds, rco_r2 = build_and_fit_rco_model(valid_df[effective_input_cols], pd.Series([6.6]*len(valid_df)))
-
-            last_inputs_snapshot = valid_df[effective_input_cols].iloc[0].to_dict()
-            if use_cot_transfer:
-                last_inputs_snapshot[cot_max_col] = float(valid_df[cot_max_col].iloc[0])
+                rco_model, rco_feats, rco_bounds, rco_r2 = build_and_fit_rco_model(valid_df[input_cols], pd.Series([6.6]*len(valid_df)))
 
             pipeline = {
                 "yield_model_dict": yield_model_dict,
@@ -957,15 +761,14 @@ if page == "1. Model Training & DCS Upload":
                 "rco_r2": rco_r2,
                 "model_states": model_states,
                 "scaler_states": scaler_states,
-                "input_cols": effective_input_cols,
+                "input_cols": input_cols,
                 "flow_targets": flow_cols,
                 "state_targets": state_cols,
                 "crude_col": crude_col,
                 "rco_col": rco_col,
-                "cot_estimator": cot_estimator_dict,
                 "baseline_stats": baseline_stats,
                 "training_rows": len(valid_df),
-                "last_known_inputs": last_inputs_snapshot
+                "last_known_inputs": clean_df[input_cols].iloc[0].to_dict()
             }
 
             if save_as_protected and st.session_state["authenticated"]:
@@ -983,18 +786,11 @@ if page == "1. Model Training & DCS Upload":
 
                 sync_file_to_github(save_path, save_path, f"Auto-sync: Protected model {model_tag}")
                 sync_file_to_github(DB_PATH, DB_PATH, f"Auto-sync: Registered protected model {model_tag}")
-                st.success(f"🔒 6-Cut model (with LPG) saved to your vault as `{model_tag}`! RCO Training R² = {rco_r2:.3f}")
+                st.success(f"🔒 6-Cut model (with LPG) saved to your vault as `{model_tag}`! Training R² = {rco_r2:.3f}")
             else:
                 joblib.dump(pipeline, GUEST_MODEL_FILE)
                 sync_file_to_github(GUEST_MODEL_FILE, GUEST_MODEL_FILE, "Auto-sync: Updated 6-cut guest model with LPG")
                 st.success(f"🌐 6-Cut digital twin calibrated and synced. RCO Model R² = {rco_r2:.3f}")
-
-            if cot_estimator_dict is not None:
-                st.info(
-                    f"🔥 **Stage 1 Ridge Pass Estimator Calibrated:** Maps `{cot_max_col}` $\\rightarrow$ `{cot_avg_col}` "
-                    f"(Fit R² = **{cot_ridge_r2:.3f}**, Mean 8-Pass Skew = **{cot_estimator_dict['mean_skew']:.2f} °C**). "
-                    f"During prediction, enter `{cot_max_col}` and the twin will automatically estimate `{cot_avg_col}` first."
-                )
 
 # ==============================================================================
 # PAGE 2: REAL-TIME YIELD & AUTONOMOUS QUALITY PREDICTION
@@ -1071,24 +867,11 @@ elif page == "2. Yield Prediction":
         last_in = active_pipeline.get("last_known_inputs", {})
         stats = active_pipeline["baseline_stats"]
         crude_tag = active_pipeline.get("crude_col", "flow_rate" if "flow_rate" in input_cols else "crude_flow")
-        cot_estimator = active_pipeline.get("cot_estimator")
 
         rco_model = active_pipeline.get("rco_model")
         rco_feats = active_pipeline.get("rco_feats", input_cols)
         rco_bounds = active_pipeline.get("rco_bounds", {})
         rco_r2_val = active_pipeline.get("rco_r2", 0.992)
-
-        def estimate_cot_avg_from_max(row_dict):
-            """Stage 1: Estimates 8-pass bulk COT_avg from operator COT_max using the pre-trained Ridge model."""
-            if cot_estimator is None:
-                return None
-            max_col = cot_estimator["cot_max_col"]
-            cot_max_val = float(row_dict.get(max_col, row_dict.get('cot_degC', 350.0)))
-            est_feats = cot_estimator["features"]
-            est_row = pd.DataFrame([{f: float(row_dict.get(f, stats.get(f'mean_{f}', 0.0))) for f in est_feats}])
-            pred_avg = float(cot_estimator["model"].predict(est_row)[0])
-            # Physical constraint: 8-pass bulk average cannot exceed the single hottest pass
-            return min(pred_avg, cot_max_val)
 
         pred_mode = st.radio("Prediction Mode:", ["🎯 Single Instant Run", "📂 Batch Upload (Excel / CSV)"], horizontal=True)
 
@@ -1130,26 +913,14 @@ elif page == "2. Yield Prediction":
                             else:
                                 eval_df[c] = pd.to_numeric(eval_df[c], errors='coerce').fillna(stats.get(f'mean_{c}', 0.0))
 
-                        # Stage 1: If COT Ridge estimator is active and batch sheet has COT_max, estimate COT_avg
-                        if cot_estimator is not None:
-                            max_col = cot_estimator["cot_max_col"]
-                            avg_col = cot_estimator["cot_avg_col"]
-                            if max_col in b_df.columns:
-                                eval_df[max_col] = pd.to_numeric(b_df[max_col], errors='coerce').fillna(stats.get('mean_cot', 350.0))
-                                eval_df[avg_col] = [estimate_cot_avg_from_max(row.to_dict()) for _, row in eval_df.iterrows()]
-                                b_df[f"Est_{avg_col}"] = np.round(eval_df[avg_col], 2)
-
                         if rco_model is not None:
                             rco_preds = predict_rco_with_physics_anchor(rco_model, rco_feats, rco_bounds, eval_df)
                         else:
                             rco_preds = np.full(len(eval_df), stats.get('mean_rco_rec_360', 6.60))
 
-                        norm_yields = predict_yields_with_physics(active_pipeline["yield_model_dict"], eval_df)
+                        norm_yields = predict_yields_with_physics(active_pipeline["yield_model_dict"], eval_df[input_cols])
                         crude_rates = eval_df[active_crude_col if active_crude_col in eval_df else crude_tag].values
-                        
-                        st_scaler = active_pipeline["scaler_states"]
-                        X_state_batch = align_df_to_scaler(st_scaler, eval_df, stats)
-                        scaled_state = st_scaler.transform(X_state_batch)
+                        scaled_state = active_pipeline["scaler_states"].transform(eval_df[input_cols])
                         pred_states = active_pipeline["model_states"].predict(scaled_state)
 
                         b_df["Predicted_RCO_Rec_360_vol_pct"] = np.round(rco_preds, 2)
@@ -1206,18 +977,8 @@ elif page == "2. Yield Prediction":
             op_cols = st.columns([1.0] * len(boundary_features) + [1.2])
 
             for i, feat in enumerate(boundary_features):
-                # If COT Ridge transfer is active and this feature is the COT_avg column, prompt for COT_max and estimate COT_avg
-                if cot_estimator is not None and feat == cot_estimator["cot_avg_col"]:
-                    max_col = cot_estimator["cot_max_col"]
-                    default_cot_max = float(last_in.get(max_col, last_in.get(feat, 350.12) + stats.get('mean_cot_skew', 2.5)))
-                    cot_max_entered = op_cols[i].number_input(f"{max_col} (COT Max, °C)", value=default_cot_max, format="%.2f")
-                    input_data[max_col] = cot_max_entered
-                    est_cot_avg = estimate_cot_avg_from_max(input_data)
-                    input_data[feat] = est_cot_avg
-                    op_cols[i].caption(f"Est. Bulk `{feat}`: **{est_cot_avg:.2f} °C**")
-                else:
-                    fallback = last_in.get(feat, 350.12 if "cot" in feat.lower() else (1.43 if "p_kgcm2" in feat.lower() else (13.20 if "steam" in feat.lower() else 2.20)))
-                    input_data[feat] = op_cols[i].number_input(feat, value=float(fallback), format="%.2f")
+                fallback = last_in.get(feat, 350.12 if "cot" in feat.lower() else (1.43 if "p_kgcm2" in feat.lower() else (13.20 if "steam" in feat.lower() else 2.20)))
+                input_data[feat] = op_cols[i].number_input(feat, value=float(fallback), format="%.2f")
 
             with op_cols[-1]:
                 st.markdown("<div style='height: 28px;'></div>", unsafe_allow_html=True)
@@ -1227,31 +988,16 @@ elif page == "2. Yield Prediction":
                 st.session_state['last_evaluated_input'] = input_data
 
             if 'last_evaluated_input' in st.session_state:
-                eval_inputs = st.session_state['last_evaluated_input'].copy()
-                
-                # Ensure Stage 1 COT_avg estimation is always refreshed if COT estimator is active
-                if cot_estimator is not None:
-                    max_col = cot_estimator["cot_max_col"]
-                    avg_col = cot_estimator["cot_avg_col"]
-                    if max_col in eval_inputs:
-                        eval_inputs[avg_col] = estimate_cot_avg_from_max(eval_inputs)
-
+                eval_inputs = st.session_state['last_evaluated_input']
                 input_df = pd.DataFrame([eval_inputs])
                 norm_yields = predict_yields_with_physics(active_pipeline["yield_model_dict"], input_df)[0]
                 crude_in = eval_inputs.get(crude_tag, crude_in_val)
                 pred_flows = norm_yields * crude_in
 
-                # Align columns for scaler_states
-                st_scaler = active_pipeline["scaler_states"]
-                X_state_eval = align_df_to_scaler(st_scaler, input_df, stats)
-                scaled_state = st_scaler.transform(X_state_eval)
+                scaled_state = active_pipeline["scaler_states"].transform(input_df)
                 pred_states = active_pipeline["model_states"].predict(scaled_state)[0]
 
-                active_cot_val = (
-                    eval_inputs.get(cot_estimator["cot_avg_col"], 350.0) if cot_estimator is not None 
-                    else eval_inputs.get('cot_degC', 350.0)
-                )
-                cot_delta = active_cot_val - stats['mean_cot']
+                cot_delta = eval_inputs.get('cot_degC', 350.0) - stats['mean_cot']
                 fzp_delta = eval_inputs.get('flash_zone_p_kgcm2', 1.50) - stats['mean_p']
 
                 for k, s in enumerate(state_targets):
@@ -1280,7 +1026,7 @@ elif page == "2. Yield Prediction":
 
                 st.divider()
                 if not out_of_bounds:
-                    st.success("🟢 **Operational Status: Calibrated Domain (Interpolation)** All parameters fall within historical operating data.")
+                    st.success("🟢 **Operational Status: Calibrated Domain (Interpolation)**\n\nAll parameters fall within historical operating data. High-accuracy prediction governed by the 6-cut manifold ($R^2 > 0.99$).")
                 else:
                     st.warning("🟠 **Operational Status: Extrapolated Domain (Physics-Anchored)**\n\nInput conditions exceed historical training ranges. Prediction is stabilized using first-principles thermodynamic constraints.")
                     with st.expander("🔍 View Out-of-Range Parameters"):
@@ -1324,7 +1070,7 @@ elif page == "2. Yield Prediction":
                 r_col1.metric("Predicted RCO Rec @ 360°C", f"{pred_rco_rec_360:.2f} vol%")
                 r_col1.caption(f"Gradient Boosted Accuracy: R² = {rco_r2_val:.3f}")
 
-                cot_current = float(active_cot_val)
+                cot_current = float(eval_inputs.get('cot_degC', 350.12))
                 steam_current = float(eval_inputs.get('stripping_steam_flow', 13.20))
                 steam_ratio = (steam_current / crude_in) * 1000.0
 
@@ -1332,76 +1078,15 @@ elif page == "2. Yield Prediction":
                 r_col2.metric("Stripping Status", sep_status)
                 r_col3.metric("Stripping Steam Ratio", f"{steam_ratio:.2f} kg/t crude")
 
-                # --------------------------------------------------------------
-                # OPERATIONAL DIAGNOSTIC & SETPOINT SUGGESTIONS
-                # --------------------------------------------------------------
-                st.markdown("#### 🛠️ Operational Diagnostics & Setpoint Advisory")
-                
-                diag_col1, diag_col2 = st.columns(2)
-                
-                with diag_col1:
-                    st.markdown("**Column Operating Severity & Status**")
-                    if pred_rco_rec_360 <= 5.0:
-                        st.success(
-                            "✅ **Deep Cut Achieved:** Atmospheric residue recovery @ 360°C is within target limits (≤ 5.0 vol%). "
-                            "Distillate slippage into residue is minimized, ensuring high diesel/gas oil capture."
-                        )
-                    elif pred_rco_rec_360 <= 7.5:
-                        st.info(
-                            "ℹ️ **Nominal Fractionation:** Tower stripping is operating within standard parameters (5.0 - 7.5 vol%). "
-                            "Good operational balance between furnace firing duty and cut yield."
-                        )
-                    else:
-                        st.error(
-                            "⚠️ **High Distillate Loss in Residue:** Predicted RCO recovery @ 360°C exceeds 7.5 vol%. "
-                            "Valuable atmospheric gas oil / heavy diesel fractions are slipping into reduced crude oil (RCO)."
-                        )
-
-                with diag_col2:
-                    st.markdown("**Actionable Setpoint Recommendations**")
-                    recommendations = []
-                    
-                    # Steam stripping check
-                    if steam_ratio < 7.5:
-                        recommendations.append(f"• **Increase Stripping Steam:** Current ratio is {steam_ratio:.2f} kg/t (target: ≥ 8.0 kg/t). Raising steam flow lowers hydrocarbon partial pressure and strips entrapped distillates.")
-                    elif steam_ratio > 12.0:
-                        recommendations.append(f"• **Optimize Stripping Steam:** Ratio is high ({steam_ratio:.2f} kg/t). Check column top pressure and condenser duty to prevent hydraulic flooding or sour water surge.")
-                    
-                    # Furnace Coil Outlet Temperature (COT) check
-                    if pred_rco_rec_360 > 6.5 and cot_current < 355.0:
-                        cot_bump = min(358.0 - cot_current, 2.5)
-                        recommendations.append(f"• **Increase Furnace COT:** Current bulk COT is {cot_current:.2f} °C. Consider raising COT by +{cot_bump:.1f} °C (within safe tube metallurgy and coking limits) to increase vaporization.")
-                    
-                    # Flash Zone Pressure check
-                    fzp_current = float(eval_inputs.get('flash_zone_p_kgcm2', 1.45))
-                    if fzp_current > 1.55:
-                        recommendations.append(f"• **High Flash Zone Backpressure:** Pressure is {fzp_current:.2f} kg/cm²g. Check overhead condenser fouling and ejector/off-gas compressor suction to minimize tower pressure.")
-
-                    if not recommendations:
-                        recommendations.append("• **Tower in Sweet Spot:** All operational setpoints are well-balanced within steady-state design margins. Maintain current process inputs.")
-
-                    for rec in recommendations:
-                        st.markdown(rec)
-
-                # Standalone RCO Curve Sweep (Propagating Stage 1 COT_max -> COT_avg if enabled)
-                if cot_estimator is not None:
-                    max_col = cot_estimator["cot_max_col"]
-                    avg_col = cot_estimator["cot_avg_col"]
-                    base_sweep_cot = float(eval_inputs.get(max_col, stats['mean_cot']))
-                else:
-                    max_col = 'cot_degC'
-                    avg_col = None
-                    base_sweep_cot = float(eval_inputs.get('cot_degC', stats['mean_cot']))
-
-                cot_sweep = np.linspace(base_sweep_cot - 15.0, base_sweep_cot + 15.0, 31)
+                # Standalone RCO Curve Sweep
+                base_cot = float(eval_inputs.get('cot_degC', stats['mean_cot']))
+                cot_sweep = np.linspace(base_cot - 15.0, base_cot + 15.0, 31)
                 rco_sweep_vals = []
                 yield_sweep_vals = []
 
                 for temp in cot_sweep:
                     temp_input = eval_inputs.copy()
-                    temp_input[max_col] = temp
-                    if cot_estimator is not None and avg_col is not None:
-                        temp_input[avg_col] = estimate_cot_avg_from_max(temp_input)
+                    temp_input['cot_degC'] = temp
                     temp_df = pd.DataFrame([temp_input])
                     rco_val = float(predict_rco_with_physics_anchor(rco_model, rco_feats, rco_bounds, temp_df)[0]) if rco_model is not None else 6.30
                     rco_sweep_vals.append(rco_val)
@@ -1442,7 +1127,7 @@ elif page == "2. Yield Prediction":
                         "Predicted Value": [item[1] for item in filtered_display_states]
                     }))
                 st.divider()
-                st.subheader("📊 Product Yield Analytics & Dynamic Curves")
+                st.subheader("📊 Product Yield Analytics & Dynamic Curves (with LPG)")
 
                 label_map = {
                     'flow_offgas': 'Off-Gas',
