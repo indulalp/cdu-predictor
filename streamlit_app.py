@@ -7,7 +7,6 @@ import hashlib
 import requests
 import json
 import joblib
-import plotly.graph_objects as go
 from datetime import datetime
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
@@ -820,26 +819,26 @@ if page == "1. Model Training & DCS Upload":
         "Inputs (X)", 
         list(df.columns), 
         default=clean_default_inputs,
-        key="inputs_multiselect_v6"
+        key="inputs_multiselect_v7"
     )
     flow_cols = c2.multiselect(
         "Product Flows (Y1) [Includes LPG]", 
         list(df.columns), 
         default=valid_product_cuts,
-        key="flow_cols_multiselect_v6"
+        key="flow_cols_multiselect_v7"
     )
     state_cols = c3.multiselect(
         "Predicted States & Qualities (Y2)", 
         list(df.columns), 
         default=default_states,
-        key="states_multiselect_v6"
+        key="states_multiselect_v7"
     )
 
     crude_col = c1.selectbox(
         "Crude Inlet Flow Tag", 
         list(df.columns), 
         index=list(df.columns).index(detected_crude) if detected_crude in list(df.columns) else 0,
-        key="crude_inlet_select_v6"
+        key="crude_inlet_select_v7"
     )
 
     cot_max_options = ["None"] + list(df.columns)
@@ -848,7 +847,7 @@ if page == "1. Model Training & DCS Upload":
         "COT Max Tag (Hottest Pass)", 
         options=cot_max_options, 
         index=cot_max_default_idx,
-        key="cot_max_select_v6"
+        key="cot_max_select_v7"
     )
 
     cot_avg_options = ["None (Use COT Max directly)"] + list(df.columns)
@@ -857,7 +856,7 @@ if page == "1. Model Training & DCS Upload":
         "COT Average Tag (8-Pass Bulk Avg)", 
         options=cot_avg_options, 
         index=cot_avg_default_idx,
-        key="cot_avg_select_v6",
+        key="cot_avg_select_v7",
         help="Select your 8-pass average COT column. When provided, a Ridge transfer model is pre-trained to estimate COT_avg from COT_max, and both RCO and Yield engines train on true bulk COT_avg."
     )
     
@@ -867,7 +866,7 @@ if page == "1. Model Training & DCS Upload":
             "RCO Recovery Target Column", 
             options=list(df.columns), 
             index=list(df.columns).index(default_rco_col),
-            key="rco_target_select_v6"
+            key="rco_target_select_v7"
         )
 
     save_as_protected = False
@@ -1466,36 +1465,17 @@ elif page == "2. Yield Prediction":
 
                 rco_sweep_vals = list(np.minimum.accumulate(rco_sweep_vals))
                 st.markdown("#### 📈 RCO Recovery @ 360°C vs Furnace COT")
-                
-                # Plotly line chart with explicit left margin so 10, 11, 12+ Y-axis labels never clip to 0, 1, 2
-                fig_rco = go.Figure()
-                fig_rco.add_trace(go.Scatter(
-                    x=np.round(cot_sweep, 1),
-                    y=np.round(rco_sweep_vals, 2),
-                    mode='lines',
-                    line=dict(color='#d62728', width=3),
-                    name='RCO Rec @ 360°C',
-                    hovertemplate='<b>Furnace COT</b>: %{x:.1f} °C<br><b>RCO Rec @ 360°C</b>: %{y:.2f} vol%<extra></extra>'
-                ))
-                fig_rco.update_layout(
-                    xaxis_title="Furnace COT (°C)",
-                    yaxis_title="RCO Recovery @ 360°C (vol%)",
-                    margin=dict(l=75, r=25, t=25, b=45),
-                    yaxis=dict(
-                        showgrid=True,
-                        gridcolor='rgba(200, 200, 200, 0.25)',
-                        zeroline=False,
-                        tickformat=".1f",
-                        automargin=True
-                    ),
-                    xaxis=dict(
-                        showgrid=True,
-                        gridcolor='rgba(200, 200, 200, 0.25)'
-                    ),
-                    height=370,
-                    template="plotly_white"
+                rco_curve_df = pd.DataFrame(
+                    {"RCO Rec @ 360 deg C (vol%)": np.round(rco_sweep_vals, 2)},
+                    index=np.round(cot_sweep, 1)
                 )
-                st.plotly_chart(fig_rco, use_container_width=True)
+                rco_curve_df.index.name = "Furnace COT (deg C)"
+                st.line_chart(
+                    rco_curve_df,
+                    color="#d62728",
+                    x_label="Furnace COT (°C)",
+                    y_label="RCO Rec (vol%)"
+                )
 
                 # --------------------------------------------------------------
                 # PRODUCT YIELDS (6 CUTS WITH LPG) & GRAPHICAL OUTPUTS
@@ -1561,7 +1541,11 @@ elif page == "2. Yield Prediction":
                     index=np.round(cot_sweep, 1)
                 )
                 sensitivity_df.index.name = "Furnace COT (deg C)"
-                st.line_chart(sensitivity_df)
+                st.line_chart(
+                    sensitivity_df,
+                    x_label="Furnace COT (°C)",
+                    y_label="Cut Yield (wt%)"
+                )
                 st.caption("Demonstrates stable mass fractionation across all cuts: Off-Gas and LPG remain flat, while non-linear lift exchanges between Residue and LAGO.")
 
 # ==============================================================================
