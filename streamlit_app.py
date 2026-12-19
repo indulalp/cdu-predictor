@@ -4,6 +4,7 @@ import numpy as np
 import os
 import sqlite3
 import hashlib
+import hmac
 import requests
 import json
 import joblib
@@ -24,6 +25,50 @@ os.makedirs("data", exist_ok=True)
 
 DB_PATH = "audit_telemetry.db"
 GUEST_MODEL_FILE = "models/guest_model.pkl"
+GUEST_VERSION_DIR = "models/guest_versions"
+GUEST_MANIFEST_FILE = "models/guest_latest.json"
+os.makedirs(GUEST_VERSION_DIR, exist_ok=True)
+
+def save_guest_model(pipeline, commit_message="Save guest digital twin"):
+    """Persist a timestamped immutable guest version and atomically update latest pointers.
+    The legacy guest_model.pkl remains a compatibility/current snapshot.
+    """
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+    version_path = os.path.join(GUEST_VERSION_DIR, f"guest_model_{timestamp}.pkl")
+    tmp_version = version_path + ".tmp"
+    tmp_current = GUEST_MODEL_FILE + ".tmp"
+    tmp_manifest = GUEST_MANIFEST_FILE + ".tmp"
+    joblib.dump(pipeline, tmp_version)
+    os.replace(tmp_version, version_path)
+    joblib.dump(pipeline, tmp_current)
+    os.replace(tmp_current, GUEST_MODEL_FILE)
+    manifest = {"latest_version": timestamp, "latest_path": version_path,
+                "saved_at": datetime.now().isoformat(),
+                "training_rows": int(pipeline.get("training_rows", 0))}
+    with open(tmp_manifest, "w", encoding="utf-8") as f:
+        json.dump(manifest, f, indent=2)
+    os.replace(tmp_manifest, GUEST_MANIFEST_FILE)
+    # Sync version first, then manifest/current alias so cloud restore points to the exact saved version.
+    sync_file_to_github(version_path, version_path, commit_message + f" [version {timestamp}]")
+    sync_file_to_github(GUEST_MODEL_FILE, GUEST_MODEL_FILE, commit_message + " [current alias]")
+    sync_file_to_github(GUEST_MANIFEST_FILE, GUEST_MANIFEST_FILE, commit_message + " [latest manifest]")
+    return version_path, timestamp
+
+def load_latest_guest_model():
+    """Load the exact latest saved guest version, falling back to legacy alias for old deployments."""
+    candidate = None
+    if os.path.exists(GUEST_MANIFEST_FILE):
+        try:
+            with open(GUEST_MANIFEST_FILE, "r", encoding="utf-8") as f:
+                manifest = json.load(f)
+            candidate = manifest.get("latest_path")
+        except (OSError, json.JSONDecodeError, AttributeError):
+            candidate = None
+    if candidate and os.path.isfile(candidate):
+        return joblib.load(candidate)
+    if os.path.isfile(GUEST_MODEL_FILE):
+        return joblib.load(GUEST_MODEL_FILE)
+    raise FileNotFoundError("No saved guest model version is available.")
 
 # Physical Engineering Bounds for 6-cut CDU fractionation (Off-Gas, LPG, Naphtha, Kero, LAGO, Residue)
 YIELD_BOUNDS = {
@@ -171,7 +216,8 @@ def rehydrate_from_github():
         try:
             models_folder = repo.get_contents("models", ref=branch)
             for file_item in models_folder:
-                if file_item.name.endswith(".pkl") and not os.path.exists(file_item.path):
+                if (file_item.name.endswith(".pkl") or file_item.name.endswith(".json")) and not os.path.exists(file_item.path):
+                    os.makedirs(os.path.dirname(file_item.path) or ".", exist_ok=True)
                     with open(file_item.path, "wb") as f:
                         f.write(file_item.decoded_content)
         except Exception:
@@ -214,8 +260,8 @@ def init_db():
 
     admin_pw = hashlib.sha256("Admin@123".encode()).hexdigest()
     user_pw = hashlib.sha256("User@123".encode()).hexdigest()
-    c.execute("INSERT OR REPLACE INTO users VALUES (?, ?, ?)", ("admin", admin_pw, "admin"))
-    c.execute("INSERT OR REPLACE INTO users VALUES (?, ?, ?)", ("engineer1", user_pw, "user"))
+    c.execute("INSERT OR IGNORE INTO users VALUES (?, ?, ?)", ("admin", admin_pw, "admin"))
+    c.execute("INSERT OR IGNORE INTO users VALUES (?, ?, ?)", ("engineer1", user_pw, "user"))
     conn.commit()
     conn.close()
 
@@ -295,21 +341,46 @@ def update_physics_slopes_from_lab(input_dict, bounds_dict, y_pred, y_lab, learn
         sync_file_to_github(DB_PATH, DB_PATH, "Auto-sync: Calibrated physical slopes from lab feedback")
     return current_slopes
 
+def hash_password(password, salt=None):
+    salt = salt or os.urandom(16).hex()
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 260000).hex()
+    return f"pbkdf2_sha256${salt}${digest}"
+
+def verify_password_hash(password, stored_hash):
+    if stored_hash and stored_hash.startswith("pbkdf2_sha256$"):
+        try:
+            _, salt, expected = stored_hash.split("$", 2)
+            actual = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 260000).hex()
+            return hmac.compare_digest(actual, expected), False
+        except ValueError:
+            return False, False
+    # Legacy SHA-256 hashes are accepted once and upgraded after successful login.
+    legacy = hashlib.sha256(password.encode("utf-8")).hexdigest()
+    return hmac.compare_digest(legacy, stored_hash or ""), True
+
 def verify_login(username, password):
     clean_u = username.strip().lower()
     clean_p = password.strip()
     conn = get_db_connection()
     c = conn.cursor()
-    c.execute("SELECT role FROM users WHERE username = ? AND password_hash = ?", 
-              (clean_u, hashlib.sha256(clean_p.encode()).hexdigest()))
+    c.execute("SELECT role, password_hash FROM users WHERE username = ?", (clean_u,))
     row = c.fetchone()
+    if not row:
+        conn.close()
+        return None
+    valid, is_legacy = verify_password_hash(clean_p, row["password_hash"])
+    if valid and is_legacy:
+        c.execute("UPDATE users SET password_hash = ? WHERE username = ?", (hash_password(clean_p), clean_u))
+        conn.commit()
     conn.close()
-    return row["role"] if row else None
+    return row["role"] if valid else None
 
 def create_client_user(new_username, plain_password):
     clean_u = new_username.strip().lower()
     clean_p = plain_password.strip()
-    p_hash = hashlib.sha256(clean_p.encode()).hexdigest()
+    if len(clean_u) < 3 or len(clean_p) < 10:
+        return False, "Username must be at least 3 characters and password at least 10 characters."
+    p_hash = hash_password(clean_p)
     conn = get_db_connection()
     c = conn.cursor()
     try:
@@ -326,7 +397,7 @@ def create_client_user(new_username, plain_password):
     return success, msg
 
 def reset_client_password(target_username, new_plain_password):
-    p_hash = hashlib.sha256(new_plain_password.strip().encode()).hexdigest()
+    p_hash = hash_password(new_plain_password.strip())
     conn = get_db_connection()
     conn.execute("UPDATE users SET password_hash = ? WHERE username = ?", (p_hash, target_username))
     conn.commit()
@@ -430,8 +501,9 @@ def predict_yields_with_physics(yield_dict, X_df):
     # Calibrated inflection knee for the ±15 °C sweep: tau = 6.0 brings asymptotic plateau into view
     non_linear_severity = 10.0 * np.tanh(delta_severity / 6.0)
 
-    delta_residue = -0.00320 * non_linear_severity
     delta_lago = 0.00295 * non_linear_severity
+    # Zero-sum exchange: a lift from residue to LAGO (or vice versa) preserves total yield.
+    delta_residue = -delta_lago
 
     # Compositional "Dumbbell Blend" shift if crude percentage columns are present
     blend_cols = [c for c in X_eval.columns if any(k in c.lower() for k in ['_pct', 'blend', 'mix', 'comp']) and 'rec_360' not in c.lower()]
@@ -490,8 +562,18 @@ def build_and_fit_rco_model(X, y):
         monotonic_cst=constraints,
         random_state=42
     )
-    model.fit(X, y)
-    r2 = float(r2_score(y, model.predict(X)))
+    # Report a held-out estimate rather than training-fit R² (which is optimistic).
+    if len(X) >= 8:
+        X_fit, X_eval, y_fit, y_eval = train_test_split(X, y, test_size=0.20, random_state=42)
+        eval_model = HistGradientBoostingRegressor(
+            max_iter=160, learning_rate=0.05, max_depth=3, min_samples_leaf=2,
+            l2_regularization=1.5, monotonic_cst=constraints, random_state=42
+        )
+        eval_model.fit(X_fit, y_fit)
+        r2 = float(r2_score(y_eval, eval_model.predict(X_eval))) if len(y_eval) > 1 else float("nan")
+    else:
+        r2 = float("nan")
+    model.fit(X, y)  # Final deployment model uses all valid rows after evaluation.
     return model, feature_names, bounds, r2
 
 def predict_rco_with_physics_anchor(model, feature_names, bounds, X_df):
@@ -591,7 +673,9 @@ def train_default_guest_model_if_missing():
             'mean_p': float(df['flash_zone_p_kgcm2'].mean()),
             'mean_steam': float(df['stripping_steam_flow'].mean()),
             'mean_api': float(df['crude_api'].mean()),
-            'mean_rco_rec_360': float(df['rco_rec_360'].mean())
+            'mean_rco_rec_360': float(df['rco_rec_360'].mean()),
+            **{f'mean_{col}': float(pd.to_numeric(df[col], errors='coerce').mean())
+               for col in input_cols if pd.to_numeric(df[col], errors='coerce').notna().any()}
         }
 
         scaler_yields = StandardScaler()
@@ -635,8 +719,7 @@ def train_default_guest_model_if_missing():
             "training_rows": len(df),
             "last_known_inputs": df[input_cols].iloc[0].to_dict()
         }
-        joblib.dump(pipeline, GUEST_MODEL_FILE)
-        sync_file_to_github(GUEST_MODEL_FILE, GUEST_MODEL_FILE, "Auto-sync: Calibrated model with robust joblib architecture")
+        save_guest_model(pipeline, "Auto-sync: Calibrated guest model with robust joblib architecture")
 
 train_default_guest_model_if_missing()
 
@@ -707,7 +790,7 @@ if page == "1. Model Training & DCS Upload":
         st.session_state['active_src_name'] = f"Uploaded File: `{uploaded_file.name}`"
     elif use_synthetic:
         st.session_state['active_df'] = get_demo_dataframe()
-        st.session_state['active_src_name'] = "Calibrated CDU Operating Dataset (27 runs with flow_lpg)"
+        st.session_state['active_src_name'] = "Embedded CDU Operating Dataset (real plant-run records with flow_lpg)"
 
     if 'active_df' not in st.session_state:
         st.session_state['active_df'] = get_demo_dataframe()
@@ -957,7 +1040,8 @@ if page == "1. Model Training & DCS Upload":
                 'mean_steam': float(valid_df['stripping_steam_flow'].mean()) if 'stripping_steam_flow' in valid_df.columns else 15.0,
                 'mean_api': float(valid_df['crude_api'].mean()) if 'crude_api' in valid_df.columns else 34.0,
                 'mean_rco_rec_360': float(valid_df[rco_col].mean()) if (rco_col and rco_col in valid_df.columns) else 6.60,
-                'mean_cot_skew': cot_estimator_dict["mean_skew"] if cot_estimator_dict else 0.0
+                'mean_cot_skew': cot_estimator_dict["mean_skew"] if cot_estimator_dict else 0.0,
+                **{f'mean_{col}': float(valid_df[col].mean()) for col in effective_input_cols}
             }
 
             scaler_yields = StandardScaler()
@@ -1027,9 +1111,8 @@ if page == "1. Model Training & DCS Upload":
                 sync_file_to_github(DB_PATH, DB_PATH, f"Auto-sync: Registered protected model {model_tag}")
                 st.success(f"🔒 6-Cut model (with LPG) saved to your vault as `{model_tag}`! RCO Training R² = {rco_r2:.3f}")
             else:
-                joblib.dump(pipeline, GUEST_MODEL_FILE)
-                sync_file_to_github(GUEST_MODEL_FILE, GUEST_MODEL_FILE, "Auto-sync: Updated 6-cut guest model with LPG")
-                st.success(f"🌐 6-Cut digital twin calibrated and synced. RCO Model R² = {rco_r2:.3f}")
+                version_path, version_id = save_guest_model(pipeline, "Auto-sync: Updated 6-cut guest model with LPG")
+                st.success(f"🌐 6-Cut digital twin saved as guest version `{version_id}` and synced. Held-out RCO R² = {rco_r2:.3f}")
 
             if cot_estimator_dict is not None:
                 st.info(
@@ -1084,10 +1167,10 @@ elif page == "2. Yield Prediction":
                 rehydrate_from_github()
             if os.path.exists(GUEST_MODEL_FILE):
                 try:
-                    active_pipeline = joblib.load(GUEST_MODEL_FILE)
+                    active_pipeline = load_latest_guest_model()
                 except Exception:
                     train_default_guest_model_if_missing()
-                    active_pipeline = joblib.load(GUEST_MODEL_FILE)
+                    active_pipeline = load_latest_guest_model()
             else:
                 st.warning("⚠️ Public guest model not found. Please train it on Page 1.")
                 st.stop()
@@ -1096,10 +1179,10 @@ elif page == "2. Yield Prediction":
             rehydrate_from_github()
         if os.path.exists(GUEST_MODEL_FILE):
             try:
-                active_pipeline = joblib.load(GUEST_MODEL_FILE)
+                active_pipeline = load_latest_guest_model()
             except Exception:
                 train_default_guest_model_if_missing()
-                active_pipeline = joblib.load(GUEST_MODEL_FILE)
+                active_pipeline = load_latest_guest_model()
         else:
             st.warning("⚠️ No public guest model available. Please train one on Page 1 or log in.")
             st.stop()
@@ -1364,11 +1447,20 @@ elif page == "2. Yield Prediction":
                             new_model, new_feats, new_bounds, new_r2 = build_and_fit_rco_model(updated_df[input_cols], updated_df['rco_rec_360'])
 
                             active_pipeline["rco_model"] = new_model
+                            active_pipeline["rco_feats"] = new_feats
                             active_pipeline["rco_bounds"] = new_bounds
                             active_pipeline["rco_r2"] = new_r2
-                            joblib.dump(active_pipeline, GUEST_MODEL_FILE)
-                            sync_file_to_github(GUEST_MODEL_FILE, GUEST_MODEL_FILE, f"Active Learning: Added run with lab RCO={lab_rco_val}")
-                            st.success(f"✅ Success! Ingested new run into dataset (Total points: **{len(updated_df)}**). Model updated (R² = {new_r2:.3f}).")
+                            # Preserve the model source selected by the user; never overwrite the public guest model
+                            # when feedback was entered against a protected private-vault model.
+                            if st.session_state.get("authenticated") and source_choice == "My Private Vault Models":
+                                feedback_path = chosen_path
+                                joblib.dump(active_pipeline, feedback_path)
+                                sync_file_to_github(feedback_path, feedback_path, f"Active Learning: Updated protected model {selected_tag}")
+                            else:
+                                feedback_path, feedback_version = save_guest_model(
+                                    active_pipeline, f"Active Learning: Added run with lab RCO={lab_rco_val}"
+                                )
+                            st.success(f"✅ Lab feedback saved to the selected model. Added run (dataset points: **{len(updated_df)}**); held-out R² = {new_r2:.3f}.")
                             st.rerun()
 
                 # --------------------------------------------------------------
