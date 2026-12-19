@@ -18,9 +18,362 @@ from sklearn.metrics import mean_absolute_error, r2_score
 from github import Github, GithubException
 
 # --- App Config ---
-st.set_page_config(page_title="CDU Hybrid Digital Twin Platform", layout="wide")
+st.set_page_config(
+    page_title="CDU Hybrid Digital Twin Platform",
+    page_icon="🛢️",
+    layout="wide",
+    initial_sidebar_state="expanded"
+)
 os.makedirs("models", exist_ok=True)
 os.makedirs("data", exist_ok=True)
+
+# ==============================================================================
+# PREMIUM HIGH-CONTRAST INDUSTRIAL UI THEME (ZERO TEXT-BLENDING GUARANTEE)
+# ==============================================================================
+def apply_premium_ui():
+    st.markdown("""
+        <style>
+            @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+            html, body, [class*="css"] {
+                font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            }
+
+            /* Main Workspace Canvas */
+            .stApp {
+                background-color: #F4F6F9;
+                color: #0F172A;
+            }
+
+            .main .block-container {
+                padding-top: 1.5rem;
+                padding-bottom: 2.5rem;
+                max-width: 1400px;
+            }
+
+            /* Explicit Readable Headings & Body Text on Light Canvas */
+            .main h1, .main h2, .main h3, .main h4, .main h5, .main h6 {
+                color: #0F172A !important;
+                font-weight: 700 !important;
+                letter-spacing: -0.02em;
+            }
+            .main p, .main li, .main span, .main label {
+                color: #1E293B;
+            }
+            .main [data-testid="stCaptionContainer"] p,
+            .main [data-testid="stCaptionContainer"] {
+                color: #475569 !important;
+                font-size: 0.85rem;
+            }
+
+            /* Executive Deep Navy Sidebar */
+            [data-testid="stSidebar"] {
+                background: linear-gradient(180deg, #0F172A 0%, #1E293B 100%) !important;
+                border-right: 1px solid #334155;
+            }
+            [data-testid="stSidebar"] h1,
+            [data-testid="stSidebar"] h2,
+            [data-testid="stSidebar"] h3,
+            [data-testid="stSidebar"] p,
+            [data-testid="stSidebar"] span,
+            [data-testid="stSidebar"] label,
+            [data-testid="stSidebar"] div[role="radiogroup"] label div {
+                color: #F8FAFC !important;
+            }
+            [data-testid="stSidebar"] hr {
+                border-color: #334155 !important;
+            }
+            /* Sidebar Expander Styling */
+            [data-testid="stSidebar"] [data-testid="stExpander"] {
+                background-color: #1E293B !important;
+                border: 1px solid #334155 !important;
+                border-radius: 10px !important;
+            }
+            [data-testid="stSidebar"] [data-testid="stExpander"] summary {
+                color: #F8FAFC !important;
+                font-weight: 600 !important;
+            }
+            [data-testid="stSidebar"] input {
+                background-color: #0F172A !important;
+                color: #F8FAFC !important;
+                border: 1px solid #475569 !important;
+                border-radius: 8px !important;
+            }
+            [data-testid="stSidebar"] input::placeholder {
+                color: #94A3B8 !important;
+            }
+            [data-testid="stSidebar"] .stButton > button {
+                background-color: #0284C7 !important;
+                color: #FFFFFF !important;
+                border: none !important;
+                border-radius: 8px !important;
+                font-weight: 600 !important;
+                width: 100%;
+            }
+            [data-testid="stSidebar"] .stButton > button:hover {
+                background-color: #0369A1 !important;
+                color: #FFFFFF !important;
+            }
+            [data-testid="stSidebar"] [data-testid="stAlert"] {
+                background-color: rgba(16, 185, 129, 0.16) !important;
+                border: 1px solid #10B981 !important;
+                border-radius: 8px !important;
+            }
+            [data-testid="stSidebar"] [data-testid="stAlert"] p,
+            [data-testid="stSidebar"] [data-testid="stAlert"] strong {
+                color: #ECFDF5 !important;
+            }
+
+            /* Sidebar Brand Card */
+            .sidebar-brand {
+                padding: 14px 16px;
+                background: rgba(255, 255, 255, 0.06);
+                border: 1px solid rgba(148, 163, 184, 0.25);
+                border-radius: 12px;
+                margin-bottom: 16px;
+            }
+            .sidebar-brand-title {
+                color: #F8FAFC;
+                font-size: 1.15rem;
+                font-weight: 800;
+                letter-spacing: -0.02em;
+                margin: 0;
+            }
+            .sidebar-brand-sub {
+                color: #38BDF8;
+                font-size: 0.75rem;
+                font-weight: 600;
+                text-transform: uppercase;
+                letter-spacing: 0.08em;
+                margin-top: 3px;
+            }
+
+            /* Premium Hero Banner */
+            .hero-banner {
+                background: linear-gradient(135deg, #0F172A 0%, #1E3A5F 60%, #0369A1 100%);
+                padding: 24px 28px;
+                border-radius: 14px;
+                margin-bottom: 20px;
+                box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.15);
+                border: 1px solid #1E3A5F;
+            }
+            .hero-badge {
+                display: inline-block;
+                background-color: rgba(56, 189, 248, 0.2);
+                color: #E0F2FE;
+                border: 1px solid rgba(125, 211, 252, 0.45);
+                padding: 4px 10px;
+                border-radius: 999px;
+                font-size: 0.72rem;
+                font-weight: 700;
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+                margin-bottom: 8px;
+            }
+            .hero-title {
+                color: #FFFFFF !important;
+                font-size: 1.75rem;
+                font-weight: 800;
+                margin: 0 0 6px 0;
+                letter-spacing: -0.02em;
+            }
+            .hero-subtitle {
+                color: #E2E8F0 !important;
+                font-size: 0.95rem;
+                font-weight: 400;
+                margin: 0;
+            }
+
+            /* Elevated Metric Cards */
+            [data-testid="stMetric"] {
+                background-color: #FFFFFF !important;
+                border: 1px solid #E2E8F0 !important;
+                border-left: 4px solid #0284C7 !important;
+                padding: 14px 18px !important;
+                border-radius: 12px !important;
+                box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04) !important;
+            }
+            [data-testid="stMetricLabel"] p,
+            [data-testid="stMetricLabel"] label {
+                color: #475569 !important;
+                font-size: 0.80rem !important;
+                font-weight: 600 !important;
+                text-transform: uppercase;
+                letter-spacing: 0.04em;
+            }
+            [data-testid="stMetricValue"] {
+                color: #0F172A !important;
+                font-size: 1.38rem !important;
+                font-weight: 800 !important;
+            }
+
+            /* Inputs, Number Inputs & Selectboxes (Guaranteed Dark Text on White) */
+            .main input, .main textarea {
+                background-color: #FFFFFF !important;
+                color: #0F172A !important;
+                border: 1px solid #CBD5E1 !important;
+                border-radius: 8px !important;
+                font-weight: 500 !important;
+            }
+            .main div[data-baseweb="select"] > div {
+                background-color: #FFFFFF !important;
+                color: #0F172A !important;
+                border: 1px solid #CBD5E1 !important;
+                border-radius: 8px !important;
+                flex-wrap: wrap !important;
+                overflow-x: auto !important;
+                max-height: 140px !important;
+                overflow-y: auto !important;
+            }
+            .main div[data-baseweb="select"] span {
+                color: #0F172A !important;
+            }
+            /* Multiselect Pill Tags */
+            div[data-baseweb="tag"] {
+                background-color: #E0F2FE !important;
+                border: 1px solid #7DD3FC !important;
+                border-radius: 6px !important;
+                margin: 2px !important;
+            }
+            div[data-baseweb="tag"] span {
+                color: #0C4A6E !important;
+                font-weight: 600 !important;
+            }
+            div[data-baseweb="tag"] svg {
+                fill: #0369A1 !important;
+            }
+
+            /* Radio Groups (High Contrast Labels) */
+            .main div[role="radiogroup"] label {
+                background-color: #FFFFFF;
+                border: 1px solid #E2E8F0;
+                padding: 8px 14px;
+                border-radius: 8px;
+                margin-right: 8px;
+            }
+            .main div[role="radiogroup"] label div {
+                color: #0F172A !important;
+                font-weight: 500 !important;
+            }
+
+            /* Primary & Secondary Buttons */
+            .main .stButton > button[kind="primary"],
+            .main .stFormSubmitButton > button[kind="primary"] {
+                background: linear-gradient(135deg, #0369A1 0%, #0284C7 100%) !important;
+                color: #FFFFFF !important;
+                border: none !important;
+                border-radius: 9px !important;
+                padding: 0.55rem 1.2rem !important;
+                font-weight: 700 !important;
+                box-shadow: 0 4px 10px rgba(2, 132, 199, 0.25) !important;
+                transition: all 0.15s ease-in-out;
+            }
+            .main .stButton > button[kind="primary"]:hover,
+            .main .stFormSubmitButton > button[kind="primary"]:hover {
+                background: linear-gradient(135deg, #075985 0%, #0369A1 100%) !important;
+                color: #FFFFFF !important;
+                transform: translateY(-1px);
+            }
+            .main .stButton > button[kind="secondary"],
+            .main .stDownloadButton > button {
+                background-color: #FFFFFF !important;
+                color: #0F172A !important;
+                border: 1.5px solid #CBD5E1 !important;
+                border-radius: 9px !important;
+                font-weight: 600 !important;
+            }
+            .main .stButton > button[kind="secondary"]:hover,
+            .main .stDownloadButton > button:hover {
+                background-color: #F1F5F9 !important;
+                border-color: #0284C7 !important;
+                color: #0369A1 !important;
+            }
+
+            /* Dataframes, Tables & Charts Card Wrappers */
+            [data-testid="stDataFrame"],
+            [data-testid="stTable"],
+            [data-testid="stVegaLiteChart"] {
+                background-color: #FFFFFF !important;
+                border: 1px solid #E2E8F0 !important;
+                border-radius: 12px !important;
+                padding: 10px !important;
+                box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04) !important;
+            }
+            [data-testid="stTable"] th {
+                background-color: #F1F5F9 !important;
+                color: #0F172A !important;
+                font-weight: 700 !important;
+            }
+            [data-testid="stTable"] td {
+                color: #1E293B !important;
+                font-weight: 500 !important;
+            }
+
+            /* File Uploader */
+            [data-testid="stFileUploader"] section {
+                background-color: #FFFFFF !important;
+                border: 1.5px dashed #94A3B8 !important;
+                border-radius: 12px !important;
+            }
+            [data-testid="stFileUploader"] section * {
+                color: #0F172A !important;
+            }
+
+            /* Expanders & Forms */
+            .main [data-testid="stExpander"],
+            .main [data-testid="stForm"] {
+                background-color: #FFFFFF !important;
+                border: 1px solid #E2E8F0 !important;
+                border-radius: 12px !important;
+                box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03) !important;
+            }
+            .main [data-testid="stExpander"] summary span {
+                color: #0F172A !important;
+                font-weight: 600 !important;
+            }
+
+            /* Alert / Status Banners (Strict High-Contrast Text) */
+            .main div[data-testid="stAlert"] {
+                border-radius: 10px !important;
+                border-width: 1px !important;
+            }
+            .main div[data-testid="stAlert"] p,
+            .main div[data-testid="stAlert"] strong,
+            .main div[data-testid="stAlert"] code {
+                color: #0F172A !important;
+                font-weight: 500 !important;
+            }
+
+            /* Tabs */
+            .main button[data-baseweb="tab"] {
+                color: #475569 !important;
+                font-weight: 600 !important;
+                border-radius: 8px 8px 0 0;
+            }
+            .main button[data-baseweb="tab"][aria-selected="true"] {
+                color: #0369A1 !important;
+                border-bottom: 3px solid #0284C7 !important;
+                font-weight: 700 !important;
+            }
+
+            /* Subtle Divider */
+            .main hr {
+                border-color: #CBD5E1 !important;
+                margin: 1.5rem 0 !important;
+            }
+        </style>
+    """, unsafe_allow_html=True)
+
+def render_hero(badge, title, subtitle):
+    st.markdown(f"""
+        <div class="hero-banner">
+            <div class="hero-badge">{badge}</div>
+            <h1 class="hero-title">{title}</h1>
+            <p class="hero-subtitle">{subtitle}</p>
+        </div>
+    """, unsafe_allow_html=True)
+
+apply_premium_ui()
 
 DB_PATH = "audit_telemetry.db"
 GUEST_MODEL_FILE = "models/guest_model.pkl"
@@ -612,7 +965,12 @@ if "authenticated" not in st.session_state:
     st.session_state["username"] = "Guest"
     st.session_state["role"] = "guest"
 
-st.sidebar.title("🛢️ CDU Digital Twin")
+st.sidebar.markdown("""
+    <div class="sidebar-brand">
+        <div class="sidebar-brand-title">🛢️ CDU Digital Twin</div>
+        <div class="sidebar-brand-sub">Hybrid Physics · 6-Cut Engine</div>
+    </div>
+""", unsafe_allow_html=True)
 
 if not st.session_state["authenticated"]:
     with st.sidebar.expander("🔒 Member / Client Login"):
@@ -636,6 +994,7 @@ else:
         st.session_state["role"] = "guest"
         st.rerun()
 
+st.sidebar.markdown("---")
 nav_options = [
     "1. Model Training & DCS Upload", 
     "2. Yield Prediction",
@@ -653,11 +1012,14 @@ page = st.sidebar.radio("Navigation", nav_options, index=1)
 # PAGE 1: MODEL TRAINING & INGESTION (ROBUST CRUDE, COT AVG & 6-CUT SELECTION)
 # ==============================================================================
 if page == "1. Model Training & DCS Upload":
-    st.header("⚙️ Column Data Ingestion & Model Training")
-    st.markdown("Upload historical plant logs or load the calibrated refinery dataset with separated LPG, Naphtha, and Gas Oil fractions.")
+    render_hero(
+        "Model Calibration Pipeline",
+        "⚙️ Column Data Ingestion & Model Training",
+        "Upload historical plant logs or load the calibrated refinery dataset with separated LPG, Naphtha, and Gas Oil fractions."
+    )
 
     uploaded_file = st.file_uploader("Upload DCS Historical Data (CSV or Excel)", type=["csv", "xlsx"])
-    col1, col2 = st.columns([1, 4])
+    col1, col2 = st.columns([1.4, 3.6])
     use_synthetic = col1.button("Load Calibrated DCS Dataset (with LPG)")
 
     if uploaded_file is not None:
@@ -763,21 +1125,7 @@ if page == "1. Model Training & DCS Upload":
         if c in df.columns and 'd86' not in c.lower()
     ]
 
-    # Allow full visibility and wrapping of multi-select pill tags
-    st.markdown("""
-        <style>
-            div[data-baseweb="select"] > div {
-                flex-wrap: wrap !important;
-                overflow-x: auto !important;
-                max-height: 120px !important;
-                overflow-y: auto !important;
-            }
-            div[data-baseweb="tag"] {
-                margin: 2px !important;
-            }
-        </style>
-    """, unsafe_allow_html=True)
-    
+    st.subheader("Tag Mapping & Feature Selection")
     c1, c2, c3 = st.columns(3)
     input_cols = c1.multiselect(
         "Inputs (X)", 
@@ -1006,7 +1354,11 @@ if page == "1. Model Training & DCS Upload":
 # PAGE 2: REAL-TIME YIELD & AUTONOMOUS QUALITY PREDICTION
 # ==============================================================================
 elif page == "2. Yield Prediction":
-    st.header("🎯 Autonomous CDU Prediction & Dynamic Sensitivity (6-Cut Engine with LAGO,HAGO lumped)")
+    render_hero(
+        "Real-Time Advisory & Diagnostics",
+        "🎯 Autonomous CDU Prediction & Dynamic Sensitivity",
+        "6-Cut Hybrid Mass-Balance Engine with LAGO & HAGO lumped and physics-anchored RCO recovery estimation."
+    )
 
     active_pipeline = None
     if st.session_state["authenticated"]:
@@ -1102,7 +1454,7 @@ elif page == "2. Yield Prediction":
         # OPTION A: BATCH EVALUATION
         # --------------------------------------------------------------
         if pred_mode == "📂 Batch Upload (Excel / CSV)":
-            st.markdown("#### 📂 Upload Plant Dataset for Batch RCO & 6-Cut Yield Prediction ")
+            st.markdown("#### 📂 Upload Plant Dataset for Batch RCO & 6-Cut Yield Prediction")
             batch_file = st.file_uploader("Upload Plant Process Run Sheet", type=["csv", "xlsx"], key="batch_pred_uploader")
 
             if batch_file is not None:
@@ -1300,7 +1652,7 @@ elif page == "2. Yield Prediction":
 
                 st.divider()
                 if not out_of_bounds:
-                    st.success("🟢 **Operational Status: Calibrated Domain (Interpolation)** All parameters fall within historical operating data.")
+                    st.success("🟢 **Operational Status: Calibrated Domain (Interpolation)** — All parameters fall within historical operating data.")
                 else:
                     st.warning("🟠 **Operational Status: Extrapolated Domain (Physics-Anchored)**\n\nInput conditions exceed historical training ranges. Prediction is stabilized using first-principles thermodynamic constraints.")
                     with st.expander("🔍 View Out-of-Range Parameters"):
@@ -1436,7 +1788,7 @@ elif page == "2. Yield Prediction":
                 rco_curve_df.index.name = "Furnace COT (deg C)"
                 st.line_chart(
                     rco_curve_df,
-                    color="#d62728",
+                    color="#DC2626",
                     x_label="Furnace COT (°C)",
                     y_label="RCO Rec (vol%)"
                 )
@@ -1492,11 +1844,11 @@ elif page == "2. Yield Prediction":
                 g_col1, g_col2 = st.columns(2)
                 with g_col1:
                     st.markdown("**Mass Recovery by Product Cut (t/h)**")
-                    st.bar_chart(plot_df.set_index("Product Cut")[["Mass Flow (t/h)"]], color="#0066cc")
+                    st.bar_chart(plot_df.set_index("Product Cut")[["Mass Flow (t/h)"]], color="#0369A1")
 
                 with g_col2:
                     st.markdown("**Yield Fraction Breakdown (% Recovery)**")
-                    st.bar_chart(plot_df.set_index("Product Cut")[["Yield Share (%)"]], color="#ff7f0e")
+                    st.bar_chart(plot_df.set_index("Product Cut")[["Yield Share (%)"]], color="#D97706")
 
                 st.markdown("#### 📈 Dynamic Distillate Cut Yield Curves (Yield % vs COT)")
                 sensitivity_df = pd.DataFrame(
@@ -1516,7 +1868,11 @@ elif page == "2. Yield Prediction":
 # PAGE 3: PROTECTED WORKSPACE & HISTORY
 # ==============================================================================
 elif page == "3. Protected Workspace & History":
-    st.header(f"🔒 Protected Workspace: `{st.session_state['username']}`")
+    render_hero(
+        "Private Client Vault",
+        f"🔒 Protected Workspace: {st.session_state['username']}",
+        "Manage your isolated trained model artifacts and review timestamped simulation history."
+    )
     conn = get_db_connection()
     tab_my_models, tab_my_sims = st.tabs(["📁 My Saved Models", "📜 My Simulation History"])
     with tab_my_models:
@@ -1572,7 +1928,11 @@ elif page == "3. Protected Workspace & History":
 # PAGE 4: ADMIN GOVERNANCE & TELEMETRY
 # ==============================================================================
 elif page == "🛡️ Admin Audit & Telemetry":
-    st.header("🛡️ Enterprise Client Governance & Audit Portal")
+    render_hero(
+        "Enterprise Governance",
+        "🛡️ Client Governance & Audit Portal",
+        "Provision client accounts, inspect or delete vault model artifacts, and monitor access telemetry."
+    )
     conn = get_db_connection()
     tab_manage, tab_client_inspect, tab_logs = st.tabs([
         "👥 Client Provisioning & Management", 
