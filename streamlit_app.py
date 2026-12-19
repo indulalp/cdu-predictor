@@ -20,6 +20,198 @@ from github import Github, GithubException
 
 # --- App Config ---
 st.set_page_config(page_title="CDU Hybrid Digital Twin Platform", layout="wide")
+
+# ==============================================================================
+# UI THEME (PRESENTATION ONLY - no model, physics, DB or sync logic)
+# ==============================================================================
+UI_NAVY = "#0A2540"
+UI_NAVY_2 = "#12355B"
+UI_BLUE = "#1F6FEB"
+UI_AMBER = "#F59E0B"
+UI_INK = "#0F1B2D"
+UI_MUTED = "#5B6B82"
+UI_LINE = "#E1E7F0"
+UI_BG = "#F4F6FA"
+
+_UI_CSS = f"""
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+html, body, [class*="css"], .stApp {{
+    font-family: 'Inter', -apple-system, 'Segoe UI', Roboto, sans-serif;
+    color: {UI_INK};
+}}
+.stApp {{ background: {UI_BG}; }}
+
+/* chrome */
+#MainMenu, footer {{ visibility: hidden; }}
+header[data-testid="stHeader"] {{ background: transparent; }}
+.block-container {{ padding-top: 1.6rem; padding-bottom: 3rem; max-width: 1400px; }}
+
+/* headings */
+h1, h2, h3, h4 {{ letter-spacing: -0.01em; color: {UI_NAVY}; font-weight: 700; }}
+h2 {{ font-size: 1.45rem; }}
+h3 {{ font-size: 1.15rem; margin-top: .4rem; }}
+h4 {{ font-size: 1.0rem; color: {UI_NAVY_2}; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }}
+hr {{ border: none; border-top: 1px solid {UI_LINE}; margin: 1.4rem 0; }}
+
+/* hero banner */
+.cdu-hero {{
+    background: linear-gradient(120deg, {UI_NAVY} 0%, {UI_NAVY_2} 55%, #1B4F8C 100%);
+    border-radius: 16px; padding: 1.5rem 1.8rem; margin-bottom: 1.2rem;
+    box-shadow: 0 10px 30px rgba(10,37,64,.18); position: relative; overflow: hidden;
+}}
+.cdu-hero:after {{
+    content: ""; position: absolute; right: -60px; top: -60px; width: 220px; height: 220px;
+    background: radial-gradient(circle, rgba(245,158,11,.35), transparent 70%);
+}}
+.cdu-hero h1 {{ color: #fff; margin: 0; font-size: 1.65rem; font-weight: 800; padding: 0; }}
+.cdu-hero p {{ color: #B9C8DD; margin: .35rem 0 0 0; font-size: .95rem; }}
+.cdu-badge {{
+    display: inline-block; background: rgba(245,158,11,.16); color: #FBBF24;
+    border: 1px solid rgba(245,158,11,.4); border-radius: 999px;
+    padding: .12rem .7rem; font-size: .72rem; font-weight: 700;
+    letter-spacing: .08em; text-transform: uppercase; margin-bottom: .6rem;
+}}
+
+/* metric cards */
+div[data-testid="stMetric"] {{
+    background: #fff; border: 1px solid {UI_LINE}; border-left: 4px solid {UI_BLUE};
+    border-radius: 12px; padding: .9rem 1.1rem;
+    box-shadow: 0 2px 10px rgba(15,27,45,.05);
+}}
+div[data-testid="stMetricLabel"] p {{
+    color: {UI_MUTED}; font-size: .74rem; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .06em;
+}}
+div[data-testid="stMetricValue"] {{ color: {UI_NAVY}; font-weight: 800; }}
+
+/* buttons */
+.stButton > button, .stDownloadButton > button, div[data-testid="stFormSubmitButton"] > button {{
+    border-radius: 10px; font-weight: 600; border: 1px solid {UI_LINE};
+    transition: all .15s ease; padding: .5rem 1.1rem;
+}}
+.stButton > button:hover, .stDownloadButton > button:hover {{
+    border-color: {UI_BLUE}; color: {UI_BLUE}; transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(31,111,235,.18);
+}}
+button[kind="primary"], button[data-testid="stBaseButton-primary"] {{
+    background: linear-gradient(135deg, {UI_BLUE}, #1558C7) !important;
+    color: #fff !important; border: none !important;
+    box-shadow: 0 4px 14px rgba(31,111,235,.35);
+}}
+button[kind="primary"]:hover, button[data-testid="stBaseButton-primary"]:hover {{
+    color: #fff !important; box-shadow: 0 6px 18px rgba(31,111,235,.45);
+}}
+
+/* tabs */
+.stTabs [data-baseweb="tab-list"] {{ gap: 6px; border-bottom: 1px solid {UI_LINE}; }}
+.stTabs [data-baseweb="tab"] {{
+    border-radius: 10px 10px 0 0; padding: .55rem 1.1rem; font-weight: 600; color: {UI_MUTED};
+}}
+.stTabs [aria-selected="true"] {{ color: {UI_BLUE}; background: #fff; }}
+
+/* alerts */
+div[data-testid="stAlert"] {{
+    border-radius: 12px; border: 1px solid {UI_LINE}; box-shadow: 0 2px 8px rgba(15,27,45,.04);
+}}
+
+/* inputs */
+div[data-baseweb="input"] > div, div[data-baseweb="select"] > div, div[data-baseweb="textarea"] > div {{
+    border-radius: 10px; background: #fff; border-color: {UI_LINE};
+}}
+div[data-baseweb="input"] > div:focus-within, div[data-baseweb="select"] > div:focus-within {{
+    border-color: {UI_BLUE}; box-shadow: 0 0 0 3px rgba(31,111,235,.15);
+}}
+label p {{ font-weight: 600; color: {UI_NAVY_2}; font-size: .85rem; }}
+
+/* tables and dataframes */
+div[data-testid="stDataFrame"], div[data-testid="stTable"] {{
+    background: #fff; border: 1px solid {UI_LINE}; border-radius: 12px;
+    overflow: hidden; box-shadow: 0 2px 10px rgba(15,27,45,.04);
+}}
+div[data-testid="stTable"] table {{ width: 100%; }}
+div[data-testid="stTable"] th {{
+    background: #EEF3FA; color: {UI_NAVY}; font-weight: 700; font-size: .78rem;
+    text-transform: uppercase; letter-spacing: .05em;
+}}
+div[data-testid="stTable"] td {{ font-variant-numeric: tabular-nums; }}
+
+/* expanders and charts */
+div[data-testid="stExpander"] {{
+    background: #fff; border: 1px solid {UI_LINE}; border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(15,27,45,.04);
+}}
+div[data-testid="stVegaLiteChart"], div[data-testid="stArrowVegaLiteChart"] {{
+    background: #fff; border: 1px solid {UI_LINE}; border-radius: 12px; padding: .6rem;
+    box-shadow: 0 2px 10px rgba(15,27,45,.04);
+}}
+div[data-testid="stFileUploader"] section {{
+    border-radius: 12px; border: 2px dashed #C3D0E4; background: #fff;
+}}
+
+/* sidebar */
+section[data-testid="stSidebar"] {{
+    background: linear-gradient(180deg, {UI_NAVY} 0%, #0D2D4E 100%);
+    border-right: 1px solid rgba(255,255,255,.06);
+}}
+section[data-testid="stSidebar"] h1, section[data-testid="stSidebar"] h2,
+section[data-testid="stSidebar"] h3 {{ color: #fff; }}
+section[data-testid="stSidebar"] p, section[data-testid="stSidebar"] label,
+section[data-testid="stSidebar"] span, section[data-testid="stSidebar"] summary {{ color: #D5E0F0; }}
+section[data-testid="stSidebar"] div[data-baseweb="input"] > div {{
+    background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.2);
+}}
+section[data-testid="stSidebar"] input {{ color: #fff !important; }}
+section[data-testid="stSidebar"] div[data-testid="stExpander"] {{
+    background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.14); box-shadow: none;
+}}
+section[data-testid="stSidebar"] .stButton > button {{
+    background: rgba(255,255,255,.1); color: #fff; border: 1px solid rgba(255,255,255,.25);
+}}
+section[data-testid="stSidebar"] .stButton > button:hover {{
+    background: {UI_AMBER}; color: {UI_NAVY}; border-color: {UI_AMBER};
+}}
+section[data-testid="stSidebar"] div[role="radiogroup"] label {{
+    padding: .45rem .7rem; border-radius: 10px; transition: background .15s;
+}}
+section[data-testid="stSidebar"] div[role="radiogroup"] label:hover {{ background: rgba(255,255,255,.08); }}
+section[data-testid="stSidebar"] div[data-testid="stAlert"] {{
+    background: rgba(16,185,129,.14); border-color: rgba(16,185,129,.35);
+}}
+</style>
+"""
+
+
+def apply_theme():
+    """Inject the global stylesheet. Call once, right after st.set_page_config."""
+    st.markdown(_UI_CSS, unsafe_allow_html=True)
+
+
+def page_banner(title, subtitle="", badge=""):
+    """Gradient hero header used in place of st.header on each page."""
+    badge_html = f'<span class="cdu-badge">{badge}</span><br/>' if badge else ""
+    sub_html = f"<p>{subtitle}</p>" if subtitle else ""
+    st.markdown(
+        f'<div class="cdu-hero">{badge_html}<h1>{title}</h1>{sub_html}</div>',
+        unsafe_allow_html=True,
+    )
+
+
+def sidebar_brand():
+    """Compact product mark for the top of the sidebar."""
+    st.sidebar.markdown(
+        '<div style="padding:.2rem 0 .8rem 0;">'
+        '<div style="font-size:1.25rem;font-weight:800;color:#fff;letter-spacing:-.01em;">'
+        '🛢️ CDU Digital Twin</div>'
+        '<div style="font-size:.72rem;color:#8FA6C4;letter-spacing:.1em;'
+        'text-transform:uppercase;margin-top:.15rem;">Hybrid physics + ML platform</div>'
+        '</div>',
+        unsafe_allow_html=True,
+    )
+
+apply_theme()
+
 os.makedirs("models", exist_ok=True)
 os.makedirs("data", exist_ok=True)
 
@@ -731,7 +923,7 @@ if "authenticated" not in st.session_state:
     st.session_state["username"] = "Guest"
     st.session_state["role"] = "guest"
 
-st.sidebar.title("🛢️ CDU Digital Twin")
+sidebar_brand()
 
 if not st.session_state["authenticated"]:
     with st.sidebar.expander("🔒 Member / Client Login"):
@@ -772,7 +964,7 @@ page = st.sidebar.radio("Navigation", nav_options, index=1)
 # PAGE 1: MODEL TRAINING & INGESTION (ROBUST CRUDE, COT AVG & 6-CUT SELECTION)
 # ==============================================================================
 if page == "1. Model Training & DCS Upload":
-    st.header("⚙️ Column Data Ingestion & Model Training")
+    page_banner("Model Training & DCS Ingestion", "Upload plant logs or load the calibrated refinery dataset, then train the 6-cut yield and RCO engines.", "Step 1 · Calibrate")
     st.markdown("Upload historical plant logs or load the calibrated refinery dataset with separated LPG, Naphtha, and Gas Oil fractions.")
 
     uploaded_file = st.file_uploader("Upload DCS Historical Data (CSV or Excel)", type=["csv", "xlsx"])
@@ -1125,7 +1317,7 @@ if page == "1. Model Training & DCS Upload":
 # PAGE 2: REAL-TIME YIELD & AUTONOMOUS QUALITY PREDICTION
 # ==============================================================================
 elif page == "2. Yield Prediction":
-    st.header("🎯 Autonomous CDU Prediction & Dynamic Sensitivity (6-Cut Engine with LAGO,HAGO lumped)")
+    page_banner("CDU Prediction & Dynamic Sensitivity", "6-cut engine (LAGO and HAGO lumped) with physics-anchored RCO recovery and COT sensitivity curves.", "Step 2 · Predict")
 
     active_pipeline = None
     if st.session_state["authenticated"]:
@@ -1644,7 +1836,7 @@ elif page == "2. Yield Prediction":
 # PAGE 3: PROTECTED WORKSPACE & HISTORY
 # ==============================================================================
 elif page == "3. Protected Workspace & History":
-    st.header(f"🔒 Protected Workspace: `{st.session_state['username']}`")
+    page_banner("Protected Workspace", f"Private models and simulation history for {st.session_state['username']}.", "Secure vault")
     conn = get_db_connection()
     tab_my_models, tab_my_sims = st.tabs(["📁 My Saved Models", "📜 My Simulation History"])
     with tab_my_models:
@@ -1700,7 +1892,7 @@ elif page == "3. Protected Workspace & History":
 # PAGE 4: ADMIN GOVERNANCE & TELEMETRY
 # ==============================================================================
 elif page == "🛡️ Admin Audit & Telemetry":
-    st.header("🛡️ Enterprise Client Governance & Audit Portal")
+    page_banner("Client Governance & Audit Portal", "Provision accounts, inspect client models and review access telemetry.", "Admin")
     conn = get_db_connection()
     tab_manage, tab_client_inspect, tab_logs = st.tabs([
         "👥 Client Provisioning & Management", 
