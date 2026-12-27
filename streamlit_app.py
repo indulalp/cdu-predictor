@@ -1677,11 +1677,14 @@ elif page == "2. Yield Prediction":
                 
                 # Ensure Stage 1 COT_avg estimation is always refreshed if COT estimator is active
                 if cot_estimator is not None:
-                    max_col = cot_estimator["cot_max_col"]
-                    avg_col = cot_estimator["cot_avg_col"]
-                    if max_col in eval_inputs:
-                        eval_inputs[avg_col] = estimate_cot_avg_from_max(eval_inputs)
-
+                  max_col = cot_estimator["cot_max_col"]
+                  avg_col = cot_estimator["cot_avg_col"]
+                  model_cot_col = next((c for c in input_cols if 'cot' in c.lower()), avg_col)
+                  if max_col in eval_inputs:
+                      est_avg = estimate_cot_avg_from_max(eval_inputs)
+                      eval_inputs[avg_col] = est_avg
+                      eval_inputs[model_cot_col] = est_avg
+                      
                 input_df = pd.DataFrame([eval_inputs])
                 norm_yields = predict_yields_with_physics(active_pipeline["yield_model_dict"], input_df)[0]
                 crude_in = eval_inputs.get(crude_tag, crude_in_val)
@@ -1844,28 +1847,37 @@ elif page == "2. Yield Prediction":
                         st.markdown(rec)
 
                 # Standalone RCO Curve Sweep (Propagating Stage 1 COT_max -> COT_avg if enabled)
-                if cot_estimator is not None:
-                    max_col = cot_estimator["cot_max_col"]
-                    avg_col = cot_estimator["cot_avg_col"]
-                    base_sweep_cot = float(eval_inputs.get(max_col, stats['mean_cot']))
-                else:
-                    max_col = 'cot_degC'
-                    avg_col = None
-                    base_sweep_cot = float(eval_inputs.get('cot_degC', stats['mean_cot']))
+                # Standalone RCO Curve Sweep (Syncing Stage 1 COT_avg to Tab 1B's exact COT column)
+              model_cot_col = next((c for c in input_cols if 'cot' in c.lower()), 'cot_degC')
 
-                cot_sweep = np.linspace(base_sweep_cot - 15.0, base_sweep_cot + 15.0, 31)
-                rco_sweep_vals = []
-                yield_sweep_vals = []
+              if cot_estimator is not None:
+                  max_col = cot_estimator["cot_max_col"]
+                  avg_col = cot_estimator["cot_avg_col"]
+                  base_sweep_cot = float(eval_inputs.get(max_col, eval_inputs.get(model_cot_col, stats['mean_cot'])))
+              else:
+                  max_col = model_cot_col
+                  avg_col = None
+                  base_sweep_cot = float(eval_inputs.get(model_cot_col, stats['mean_cot']))
 
-                for temp in cot_sweep:
-                    temp_input = eval_inputs.copy()
-                    temp_input[max_col] = temp
-                    if cot_estimator is not None and avg_col is not None:
-                        temp_input[avg_col] = estimate_cot_avg_from_max(temp_input)
-                    temp_df = pd.DataFrame([temp_input])
-                    rco_val = float(predict_rco_with_physics_anchor(rco_model, rco_feats, rco_bounds, temp_df)[0]) if rco_model is not None else 6.30
-                    rco_sweep_vals.append(rco_val)
-                    yield_sweep_vals.append(predict_yields_with_physics(active_pipeline["yield_model_dict"], temp_df)[0] * 100.0)
+              cot_sweep = np.linspace(base_sweep_cot - 15.0, base_sweep_cot + 15.0, 31)
+              rco_sweep_vals = []
+              yield_sweep_vals = []
+
+              for temp in cot_sweep:
+                  temp_input = eval_inputs.copy()
+                  temp_input[max_col] = temp
+
+                  if cot_estimator is not None and avg_col is not None:
+                      est_avg_temp = estimate_cot_avg_from_max(temp_input)
+                      temp_input[avg_col] = est_avg_temp
+                      temp_input[model_cot_col] = est_avg_temp
+                  else:
+                      temp_input[model_cot_col] = temp
+
+                  temp_df = pd.DataFrame([temp_input])
+                  rco_val = float(predict_rco_with_physics_anchor(rco_model, rco_feats, rco_bounds, temp_df)[0]) if rco_model is not None else 6.30
+                  rco_sweep_vals.append(rco_val)
+                  yield_sweep_vals.append(predict_yields_with_physics(active_pipeline["yield_model_dict"], temp_df)[0] * 100.0)
 
                 rco_sweep_vals = list(np.minimum.accumulate(rco_sweep_vals))
                 st.markdown("#### 📈 RCO Recovery @ 360°C vs Furnace COT")
