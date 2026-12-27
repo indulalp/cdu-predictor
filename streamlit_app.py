@@ -377,6 +377,7 @@ apply_premium_ui()
 
 DB_PATH = "audit_telemetry.db"
 GUEST_MODEL_FILE = "models/guest_model.pkl"
+COT_MODEL_FILE = "models/cot_estimator.pkl"
 
 # Physical Engineering Bounds for 6-cut CDU fractionation (Off-Gas, LPG, Naphtha, Kero, LAGO, Residue)
 YIELD_BOUNDS = {
@@ -1009,346 +1010,396 @@ if st.session_state["role"] == "admin":
 page = st.sidebar.radio("Navigation", nav_options, index=1)
 
 # ==============================================================================
-# PAGE 1: MODEL TRAINING & INGESTION (ROBUST CRUDE, COT AVG & 6-CUT SELECTION)
+# PAGE 1: SEPARATED TWO-STAGE MODEL TRAINING (STAGE 1A: COT RIDGE | STAGE 1B: YIELD & RCO)
 # ==============================================================================
 if page == "1. Model Training & DCS Upload":
     render_hero(
-        "Model Calibration Pipeline",
+        "Two-Stage Model Calibration Pipeline",
         "⚙️ Column Data Ingestion & Model Training",
-        "Upload historical plant logs or load the calibrated refinery dataset with separated LPG, Naphtha, and Gas Oil fractions."
+        "Train the 8-pass COT_max → COT_avg Ridge estimator independently on fresh DCS data, and train the 6-Cut Yield & RCO Digital Twin on lab-verified runs."
     )
 
-    uploaded_file = st.file_uploader("Upload DCS Historical Data (CSV or Excel)", type=["csv", "xlsx"])
-    col1, col2 = st.columns([1.4, 3.6])
-    use_synthetic = col1.button("Load Calibrated DCS Dataset (with LPG)")
+    tab_cot_stage, tab_twin_stage = st.tabs([
+        "🔥 1A. Train COT_max → COT_avg Model (Ridge)",
+        "🎯 1B. Train Yield & RCO Digital Twin (6-Cut)"
+    ])
 
-    if uploaded_file is not None:
-        raw_df = pd.read_csv(uploaded_file) if uploaded_file.name.endswith(".csv") else pd.read_excel(uploaded_file)
-        if any("unnamed" in str(col).lower() for col in raw_df.columns):
-            raw_df.columns = raw_df.iloc[0].astype(str)
-            raw_df = raw_df[1:].reset_index(drop=True)
-        raw_df.columns = [str(c).strip() for c in raw_df.columns]
-        raw_df = raw_df.loc[:, ~raw_df.columns.duplicated()].copy().reset_index(drop=True)
-        st.session_state['active_df'] = raw_df
-        st.session_state['active_src_name'] = f"Uploaded File: `{uploaded_file.name}`"
-    elif use_synthetic:
-        st.session_state['active_df'] = get_demo_dataframe()
-        st.session_state['active_src_name'] = "Calibrated CDU Operating Dataset (27 runs with flow_lpg)"
-
-    if 'active_df' not in st.session_state:
-        st.session_state['active_df'] = get_demo_dataframe()
-        st.session_state['active_src_name'] = "Default Calibrated CDU Operating Dataset"
-
-    df = st.session_state['active_df']
-    st.info(f"📂 **Active Dataset:** {st.session_state.get('active_src_name', '')} | Rows: **{len(df)}** | Columns: **{len(df.columns)}**")
-
-    st.subheader("Data Inspector")
-    st.dataframe(df.head(5), use_container_width=True)
-
-    has_density = any("dens" in str(c).lower() or "sg" in str(c).lower() for c in df.columns)
-    if 'crude_api' not in df.columns and has_density:
-        dens_cols = [c for c in df.columns if "dens" in str(c).lower() or "sg" in str(c).lower()]
-        df['crude_api'] = df[dens_cols[0]].apply(density_to_api)
-        st.success(f"Calculated `crude_api` automatically from `{dens_cols[0]}`")
-
-    # 1. Robust Crude Inlet Tag Detection (Prioritize plant rate and skip quality targets)
-    detected_crude = None
-    for cand in ['flow_rate', 'crude_flow', 'flow rate', 'feed_flow', 'crude_rate']:
-        matches = [c for c in df.columns if c.strip().lower() == cand.lower()]
-        if matches:
-            detected_crude = matches[0]
-            break
-    
-    if not detected_crude:
-        for c in df.columns:
-            c_low = c.strip().lower()
-            if any(k in c_low for k in ['flow', 'rate', 'feed']) and not any(ex in c_low for ex in ['_pa', 'top_pa', 'offgas', 'lpg', 'naphtha', 'kero', 'lago', 'residue', 'steam']):
-                detected_crude = c
-                break
-
-    if not detected_crude:
-        detected_crude = df.columns[1] if len(df.columns) > 1 else df.columns[0]
-
-    # 1b. Auto-detect COT Max and COT Average columns
-    cot_max_candidates = [
-        c for c in df.columns 
-        if ('cot' in c.lower() and 'avg' not in c.lower() and 'average' not in c.lower())
-    ]
-    detected_cot_max = cot_max_candidates[0] if cot_max_candidates else None
-
-    cot_avg_candidates = [
-        c for c in df.columns 
-        if 'cot' in c.lower() and ('avg' in c.lower() or 'average' in c.lower())
-    ]
-    detected_cot_avg = cot_avg_candidates[0] if cot_avg_candidates else None
-
-    # 2. Target candidate detection
-    rco_target_candidates = [c for c in df.columns if 'rco' in str(c).lower() or '360' in str(c).lower()]
-    default_rco_col = rco_target_candidates[0] if rco_target_candidates else None
-
-    # 3. Clean inputs (Prefer COT_avg if present in sheet, otherwise COT_max; also include any crude blend _pct tags)
-    primary_cot_default = detected_cot_avg if detected_cot_avg else (detected_cot_max if detected_cot_max else 'cot_degC')
-    detected_blend_cols = [
-        c for c in df.columns 
-        if any(k in c.strip().lower() for k in ['_pct', 'blend', 'mix', 'comp']) 
-        and 'rec_360' not in c.strip().lower()
-        and c != detected_crude
-    ]
-    clean_default_inputs = [
-        c for c in [detected_crude, 'crude_api', primary_cot_default, 'flash_zone_p_kgcm2', 'stripping_steam_flow'] + detected_blend_cols 
-        if c in df.columns
-    ]
-
-    # 4. Strict Product Cuts: Exclude pumparounds and quality tags
-    banned_y1_keywords = ['_pa', 'top_pa', 'reflux', 'd86', 'astm', 'degc', 'temp', 'density', 'api', 'rec_360']
-    expected_cuts_keywords = ['offgas', 'lpg', 'naphtha', 'kero', 'lago', 'residue']
-    
-    valid_product_cuts = []
-    for kw in expected_cuts_keywords:
-        for c in df.columns:
-            c_low = c.strip().lower()
-            if kw in c_low and not any(ban in c_low for ban in banned_y1_keywords) and c != detected_crude:
-                if c not in valid_product_cuts:
-                    valid_product_cuts.append(c)
-                break
-
-    if len(valid_product_cuts) < 6:
-        standard_names = ['flow_offgas', 'flow_lpg', 'flow_LPG', 'flow_naphtha', 'flow_kero', 'flow_lago', 'flow_residue']
-        for sn in standard_names:
-            for c in df.columns:
-                if c.strip().lower() == sn.lower() and c not in valid_product_cuts and c != detected_crude:
-                    valid_product_cuts.append(c)
-
-    # 5. Internal states strictly for Y2 (Completely excluding lago_d86_95_degC)
-    default_states = [
-        c for c in ['top_temp_degC', 'top_pa', 'kero_pa_flow_tph', 'lago_pa_flow_tph'] 
-        if c in df.columns and 'd86' not in c.lower()
-    ]
-
-    st.subheader("Tag Mapping & Feature Selection")
-    c1, c2, c3 = st.columns(3)
-    input_cols = c1.multiselect(
-        "Inputs (X)", 
-        list(df.columns), 
-        default=clean_default_inputs,
-        key="inputs_multiselect_v7"
-    )
-    flow_cols = c2.multiselect(
-        "Product Flows (Y1) [Includes LPG]", 
-        list(df.columns), 
-        default=valid_product_cuts,
-        key="flow_cols_multiselect_v7"
-    )
-    state_cols = c3.multiselect(
-        "Predicted States & Qualities (Y2)", 
-        list(df.columns), 
-        default=default_states,
-        key="states_multiselect_v7"
-    )
-
-    crude_col = c1.selectbox(
-        "Crude Inlet Flow Tag", 
-        list(df.columns), 
-        index=list(df.columns).index(detected_crude) if detected_crude in list(df.columns) else 0,
-        key="crude_inlet_select_v7"
-    )
-
-    cot_max_options = ["None"] + list(df.columns)
-    cot_max_default_idx = cot_max_options.index(detected_cot_max) if detected_cot_max in cot_max_options else 0
-    cot_max_col = c1.selectbox(
-        "COT Max Tag (Hottest Pass)", 
-        options=cot_max_options, 
-        index=cot_max_default_idx,
-        key="cot_max_select_v7"
-    )
-
-    cot_avg_options = ["None (Use COT Max directly)"] + list(df.columns)
-    cot_avg_default_idx = cot_avg_options.index(detected_cot_avg) if detected_cot_avg in cot_avg_options else 0
-    cot_avg_col = c3.selectbox(
-        "COT Average Tag (8-Pass Bulk Avg)", 
-        options=cot_avg_options, 
-        index=cot_avg_default_idx,
-        key="cot_avg_select_v7",
-        help="Select your 8-pass average COT column. When provided, a Ridge transfer model is pre-trained to estimate COT_avg from COT_max, and both RCO and Yield engines train on true bulk COT_avg."
-    )
-    
-    rco_col = None
-    if default_rco_col:
-        rco_col = c2.selectbox(
-            "RCO Recovery Target Column", 
-            options=list(df.columns), 
-            index=list(df.columns).index(default_rco_col),
-            key="rco_target_select_v7"
+    # --------------------------------------------------------------------------
+    # TAB 1A: STANDALONE COT_MAX -> COT_AVG RIDGE TRAINING
+    # --------------------------------------------------------------------------
+    with tab_cot_stage:
+        st.subheader("Stage 1: Furnace 8-Pass Bulk COT Estimator (Ridge)")
+        st.markdown(
+            "Upload a DCS historian Excel/CSV sheet containing **`COT_max`**, **`COT_avg`**, crude feed rate, and density/API. "
+            "No lab RCO or product flow columns are required here—you can train this on your latest steady-state DCS operation."
         )
 
-    save_as_protected = False
-    model_tag = "guest_model"
-    if st.session_state["authenticated"]:
-        st.divider()
-        c_save1, c_save2 = st.columns([1, 2])
-        save_as_protected = c_save1.checkbox("Save model into my protected private vault", value=True)
-        if save_as_protected:
-            model_tag = c_save2.text_input("Protected Model Tag", value=f"{st.session_state['username']}_v1")
+        cot_file = st.file_uploader(
+            "Upload DCS Sheet for COT Calibration (CSV or Excel)",
+            type=["csv", "xlsx"],
+            key="cot_stage1_uploader"
+        )
 
-    if st.button("🚀 Train Digital Twin", type="primary"):
-        with st.spinner("Training digital twin (Stage 1: COT Ridge Estimator + Stage 2: 6-Cut Yield & RCO Engines)..."):
-            use_cot_transfer = (
-                cot_max_col != "None" 
-                and cot_avg_col != "None (Use COT Max directly)" 
-                and cot_max_col != cot_avg_col
-                and cot_max_col in df.columns 
-                and cot_avg_col in df.columns
-            )
+        if cot_file is not None:
+            cot_raw_df = pd.read_csv(cot_file) if cot_file.name.endswith(".csv") else pd.read_excel(cot_file)
+            if any("unnamed" in str(col).lower() for col in cot_raw_df.columns):
+                cot_raw_df.columns = cot_raw_df.iloc[0].astype(str)
+                cot_raw_df = cot_raw_df[1:].reset_index(drop=True)
+            cot_raw_df.columns = [str(c).strip() for c in cot_raw_df.columns]
+            cot_raw_df = cot_raw_df.loc[:, ~cot_raw_df.columns.duplicated()].copy().reset_index(drop=True)
 
-            # Ensure the core engines use COT_avg (true bulk enthalpy) when COT transfer is enabled
-            effective_input_cols = list(input_cols)
-            if use_cot_transfer:
-                if cot_max_col in effective_input_cols:
-                    idx_pos = effective_input_cols.index(cot_max_col)
-                    if cot_avg_col not in effective_input_cols:
-                        effective_input_cols[idx_pos] = cot_avg_col
-                    else:
-                        effective_input_cols.remove(cot_max_col)
-                elif cot_avg_col not in effective_input_cols:
-                    effective_input_cols.append(cot_avg_col)
+            # Auto-calculate crude_api if only density/SG is present
+            has_dens_c = any("dens" in str(c).lower() or "sg" in str(c).lower() for c in cot_raw_df.columns)
+            if 'crude_api' not in cot_raw_df.columns and has_dens_c:
+                d_cols = [c for c in cot_raw_df.columns if "dens" in str(c).lower() or "sg" in str(c).lower()]
+                cot_raw_df['crude_api'] = pd.to_numeric(cot_raw_df[d_cols[0]], errors='coerce').apply(density_to_api)
+                st.success(f"Calculated `crude_api` automatically from `{d_cols[0]}`.")
 
-            needed_cols = []
-            extra_cot_cols = [cot_max_col, cot_avg_col] if use_cot_transfer else []
-            for c in (effective_input_cols + flow_cols + state_cols + [crude_col] + ([rco_col] if rco_col else []) + extra_cot_cols):
-                if c and c not in needed_cols and c in df.columns:
-                    needed_cols.append(c)
+            st.info(f"📂 Loaded **`{cot_file.name}`** | Rows: **{len(cot_raw_df)}** | Columns: **{len(cot_raw_df.columns)}**")
+            st.dataframe(cot_raw_df.head(5), use_container_width=True)
 
-            clean_df = df.loc[:, ~df.columns.duplicated()].copy().reset_index(drop=True)
-            clean_df = clean_df[needed_cols].apply(pd.to_numeric, errors='coerce').dropna().reset_index(drop=True)
+            cot_cols_list = list(cot_raw_df.columns)
 
-            crude_series = clean_df[crude_col]
-            if isinstance(crude_series, pd.DataFrame):
-                crude_series = crude_series.iloc[:, 0]
+            # Auto-detect columns
+            det_cot_max = next((c for c in cot_cols_list if 'cot' in c.lower() and 'avg' not in c.lower() and 'average' not in c.lower()), cot_cols_list[0])
+            det_cot_avg = next((c for c in cot_cols_list if 'cot' in c.lower() and ('avg' in c.lower() or 'average' in c.lower())), cot_cols_list[min(1, len(cot_cols_list)-1)])
+            det_flow = next((c for c in cot_cols_list if any(k in c.lower() for k in ['flow_rate', 'crude_flow', 'feed_flow', 'crude_rate'])), None)
+            if not det_flow:
+                det_flow = next((c for c in cot_cols_list if any(k in c.lower() for k in ['flow', 'rate', 'feed']) and not any(ex in c.lower() for ex in ['_pa', 'offgas', 'lpg', 'naphtha', 'kero', 'lago', 'residue', 'steam'])), cot_cols_list[0])
+            det_api = 'crude_api' if 'crude_api' in cot_cols_list else None
 
-            total_out = clean_df[flow_cols].sum(axis=1)
-            imbalance = np.abs(total_out - crude_series) / crude_series.replace(0, np.nan)
-            valid_mask = imbalance.fillna(1.0) < 0.05
-            valid_df = clean_df[valid_mask].copy().reset_index(drop=True)
+            s1_c1, s1_c2, s1_c3, s1_c4 = st.columns(4)
+            s1_max_col = s1_c1.selectbox("COT Max Column", cot_cols_list, index=cot_cols_list.index(det_cot_max), key="s1_cot_max")
+            s1_avg_col = s1_c2.selectbox("COT Average Column", cot_cols_list, index=cot_cols_list.index(det_cot_avg), key="s1_cot_avg")
+            s1_flow_col = s1_c3.selectbox("Crude Feed Flow Column", cot_cols_list, index=cot_cols_list.index(det_flow), key="s1_flow")
+            api_opts = ["None"] + cot_cols_list
+            s1_api_col = s1_c4.selectbox("Crude API Column (Optional)", api_opts, index=api_opts.index(det_api) if det_api else 0, key="s1_api")
 
-            if valid_df.empty:
-                st.error("❌ Mass balance error: Cleaned data does not close within ±5% tolerance.")
-                st.stop()
+            if st.button("🔥 Train COT_max → COT_avg Ridge Model", type="primary", key="btn_train_cot"):
+                if s1_max_col == s1_avg_col:
+                    st.error("❌ `COT Max` and `COT Average` must be different columns.")
+                    st.stop()
 
-            # Stage 1: Train Ridge COT_max -> COT_avg Transfer Estimator if both columns were provided
-            cot_estimator_dict = None
-            cot_ridge_r2 = None
-            if use_cot_transfer:
-                est_feats = [c for c in [cot_max_col, crude_col, 'crude_api'] if c in valid_df.columns]
-                est_X = valid_df[est_feats]
-                est_y = valid_df[cot_avg_col]
+                est_feats = [s1_max_col, s1_flow_col]
+                if s1_api_col != "None" and s1_api_col not in est_feats:
+                    est_feats.append(s1_api_col)
+
+                work_df = cot_raw_df[est_feats + [s1_avg_col]].apply(pd.to_numeric, errors='coerce').dropna().copy()
+
+                # Filter physically impossible rows where COT_avg exceeds COT_max by > 0.5 °C
+                bad_cot_rows = work_df[work_df[s1_avg_col] > work_df[s1_max_col] + 0.5]
+                if not bad_cot_rows.empty:
+                    st.warning(f"⚠️ Excluded **{len(bad_cot_rows)}** row(s) where `{s1_avg_col}` exceeded `{s1_max_col}` by > 0.5 °C.")
+                work_df = work_df[work_df[s1_avg_col] <= work_df[s1_max_col] + 0.5].reset_index(drop=True)
+
+                if len(work_df) < 5:
+                    st.error("❌ Not enough valid rows after cleaning (need at least 5 rows).")
+                    st.stop()
 
                 cot_ridge = Ridge(alpha=5.0)
-                cot_ridge.fit(est_X, est_y)
-                cot_ridge_r2 = float(r2_score(est_y, cot_ridge.predict(est_X)))
-                mean_skew = float((valid_df[cot_max_col] - valid_df[cot_avg_col]).mean())
+                cot_ridge.fit(work_df[est_feats], work_df[s1_avg_col])
+                preds_avg = cot_ridge.predict(work_df[est_feats])
+                cot_r2 = float(r2_score(work_df[s1_avg_col], preds_avg))
+                cot_mae = float(mean_absolute_error(work_df[s1_avg_col], preds_avg))
+                mean_skew = float((work_df[s1_max_col] - work_df[s1_avg_col]).mean())
 
                 cot_estimator_dict = {
                     "model": cot_ridge,
                     "features": est_feats,
-                    "cot_max_col": cot_max_col,
-                    "cot_avg_col": cot_avg_col,
+                    "cot_max_col": s1_max_col,
+                    "cot_avg_col": s1_avg_col,
                     "mean_skew": mean_skew,
-                    "r2": cot_ridge_r2
+                    "r2": cot_r2,
+                    "mae": cot_mae,
+                    "training_rows": len(work_df),
+                    "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
                 }
 
-            # Stage 2: Train 6-Cut Yield Engine & RCO Engine on true bulk enthalpy
-            yield_targets = valid_df[flow_cols].div(crude_series[valid_mask].values, axis=0)
-            X_tr, X_te, yf_tr, yf_te, ys_tr, ys_te = train_test_split(
-                valid_df[effective_input_cols], yield_targets, valid_df[state_cols], test_size=0.15, random_state=42
+                # Save standalone artifact & sync to GitHub
+                joblib.dump(cot_estimator_dict, COT_MODEL_FILE)
+                sync_file_to_github(COT_MODEL_FILE, COT_MODEL_FILE, f"Auto-sync: Updated COT Ridge estimator (R2={cot_r2:.3f})")
+
+                # Also refresh guest_model.pkl if it exists so Page 2 picks it up immediately
+                if os.path.exists(GUEST_MODEL_FILE):
+                    try:
+                        guest_pipe = joblib.load(GUEST_MODEL_FILE)
+                        guest_pipe["cot_estimator"] = cot_estimator_dict
+                        guest_pipe["baseline_stats"]["mean_cot_skew"] = mean_skew
+                        joblib.dump(guest_pipe, GUEST_MODEL_FILE)
+                        sync_file_to_github(GUEST_MODEL_FILE, GUEST_MODEL_FILE, "Auto-sync: Attached latest COT Ridge estimator to guest model")
+                    except Exception:
+                        pass
+
+                st.success(f"✅ Standalone COT Ridge Model trained & saved to `{COT_MODEL_FILE}`!")
+                m1, m2, m3, m4 = st.columns(4)
+                m1.metric("Fit R²", f"{cot_r2:.3f}")
+                m2.metric("MAE (°C)", f"{cot_mae:.2f} °C")
+                m3.metric("Mean 8-Pass Skew", f"{mean_skew:.2f} °C")
+                m4.metric("Valid Rows Used", f"{len(work_df)}")
+
+        # Show currently saved standalone COT estimator status
+        if os.path.exists(COT_MODEL_FILE):
+            try:
+                saved_cot = joblib.load(COT_MODEL_FILE)
+                st.info(
+                    f"📦 **Active Saved COT Estimator:** `{saved_cot['cot_max_col']}` → `{saved_cot['cot_avg_col']}` | "
+                    f"R² = **{saved_cot['r2']:.3f}** | Mean Skew = **{saved_cot['mean_skew']:.2f} °C** | "
+                    f"Rows = **{saved_cot.get('training_rows', 'N/A')}**"
+                )
+            except Exception:
+                pass
+        else:
+            st.caption("No standalone `cot_estimator.pkl` saved yet. Upload a DCS sheet above to train one.")
+
+    # --------------------------------------------------------------------------
+    # TAB 1B: YIELD & RCO DIGITAL TWIN TRAINING (SAME AS OLD MODEL)
+    # --------------------------------------------------------------------------
+    with tab_twin_stage:
+        st.subheader("Stage 2: 6-Cut Yield & RCO Recovery Digital Twin")
+        st.markdown("Upload historical plant logs with lab RCO & product flow rates, or load the calibrated refinery dataset.")
+
+        uploaded_file = st.file_uploader("Upload DCS + Lab Historical Data (CSV or Excel)", type=["csv", "xlsx"], key="twin_stage2_uploader")
+        col1, col2 = st.columns([1.4, 3.6])
+        use_synthetic = col1.button("Load Calibrated DCS Dataset (with LPG)")
+
+        if uploaded_file is not None:
+            raw_df = pd.read_csv(uploaded_file) if uploaded_file.name.endswith(".csv") else pd.read_excel(uploaded_file)
+            if any("unnamed" in str(col).lower() for col in raw_df.columns):
+                raw_df.columns = raw_df.iloc[0].astype(str)
+                raw_df = raw_df[1:].reset_index(drop=True)
+            raw_df.columns = [str(c).strip() for c in raw_df.columns]
+            raw_df = raw_df.loc[:, ~raw_df.columns.duplicated()].copy().reset_index(drop=True)
+            st.session_state['active_df'] = raw_df
+            st.session_state['active_src_name'] = f"Uploaded File: `{uploaded_file.name}`"
+        elif use_synthetic:
+            st.session_state['active_df'] = get_demo_dataframe()
+            st.session_state['active_src_name'] = "Calibrated CDU Operating Dataset (27 runs with flow_lpg)"
+
+        if 'active_df' not in st.session_state:
+            st.session_state['active_df'] = get_demo_dataframe()
+            st.session_state['active_src_name'] = "Default Calibrated CDU Operating Dataset"
+
+        df = st.session_state['active_df']
+        st.info(f"📂 **Active Dataset:** {st.session_state.get('active_src_name', '')} | Rows: **{len(df)}** | Columns: **{len(df.columns)}**")
+
+        st.subheader("Data Inspector")
+        st.dataframe(df.head(5), use_container_width=True)
+
+        has_density = any("dens" in str(c).lower() or "sg" in str(c).lower() for c in df.columns)
+        if 'crude_api' not in df.columns and has_density:
+            dens_cols = [c for c in df.columns if "dens" in str(c).lower() or "sg" in str(c).lower()]
+            df['crude_api'] = df[dens_cols[0]].apply(density_to_api)
+            st.success(f"Calculated `crude_api` automatically from `{dens_cols[0]}`")
+
+        # 1. Robust Crude Inlet Tag Detection
+        detected_crude = None
+        for cand in ['flow_rate', 'crude_flow', 'flow rate', 'feed_flow', 'crude_rate']:
+            matches = [c for c in df.columns if c.strip().lower() == cand.lower()]
+            if matches:
+                detected_crude = matches[0]
+                break
+        if not detected_crude:
+            for c in df.columns:
+                c_low = c.strip().lower()
+                if any(k in c_low for k in ['flow', 'rate', 'feed']) and not any(ex in c_low for ex in ['_pa', 'top_pa', 'offgas', 'lpg', 'naphtha', 'kero', 'lago', 'residue', 'steam']):
+                    detected_crude = c
+                    break
+        if not detected_crude:
+            detected_crude = df.columns[1] if len(df.columns) > 1 else df.columns[0]
+
+        # 2. Target candidate detection
+        rco_target_candidates = [c for c in df.columns if 'rco' in str(c).lower() or '360' in str(c).lower()]
+        default_rco_col = rco_target_candidates[0] if rco_target_candidates else None
+
+        # 3. Clean inputs (prefer COT_avg if present in sheet, else cot_degC)
+        det_cot_avg = next((c for c in df.columns if 'cot' in c.lower() and ('avg' in c.lower() or 'average' in c.lower())), None)
+        primary_cot_default = det_cot_avg if det_cot_avg else ('cot_degC' if 'cot_degC' in df.columns else None)
+        detected_blend_cols = [
+            c for c in df.columns
+            if any(k in c.strip().lower() for k in ['_pct', 'blend', 'mix', 'comp'])
+            and 'rec_360' not in c.strip().lower()
+            and c != detected_crude
+        ]
+        clean_default_inputs = [
+            c for c in [detected_crude, 'crude_api', primary_cot_default, 'flash_zone_p_kgcm2', 'stripping_steam_flow'] + detected_blend_cols
+            if c and c in df.columns
+        ]
+
+        # 4. Strict Product Cuts
+        banned_y1_keywords = ['_pa', 'top_pa', 'reflux', 'd86', 'astm', 'degc', 'temp', 'density', 'api', 'rec_360']
+        expected_cuts_keywords = ['offgas', 'lpg', 'naphtha', 'kero', 'lago', 'residue']
+        valid_product_cuts = []
+        for kw in expected_cuts_keywords:
+            for c in df.columns:
+                c_low = c.strip().lower()
+                if kw in c_low and not any(ban in c_low for ban in banned_y1_keywords) and c != detected_crude:
+                    if c not in valid_product_cuts:
+                        valid_product_cuts.append(c)
+                    break
+        if len(valid_product_cuts) < 6:
+            standard_names = ['flow_offgas', 'flow_lpg', 'flow_LPG', 'flow_naphtha', 'flow_kero', 'flow_lago', 'flow_residue']
+            for sn in standard_names:
+                for c in df.columns:
+                    if c.strip().lower() == sn.lower() and c not in valid_product_cuts and c != detected_crude:
+                        valid_product_cuts.append(c)
+
+        # 5. Internal states strictly for Y2 (excluding lago_d86_95_degC)
+        default_states = [
+            c for c in ['top_temp_degC', 'top_pa', 'kero_pa_flow_tph', 'lago_pa_flow_tph']
+            if c in df.columns and 'd86' not in c.lower()
+        ]
+
+        st.subheader("Tag Mapping & Feature Selection")
+        c1, c2, c3 = st.columns(3)
+        input_cols = c1.multiselect("Inputs (X)", list(df.columns), default=clean_default_inputs, key="inputs_multiselect_v8")
+        flow_cols = c2.multiselect("Product Flows (Y1) [Includes LPG]", list(df.columns), default=valid_product_cuts, key="flow_cols_multiselect_v8")
+        state_cols = c3.multiselect("Predicted States & Qualities (Y2)", list(df.columns), default=default_states, key="states_multiselect_v8")
+
+        crude_col = c1.selectbox(
+            "Crude Inlet Flow Tag",
+            list(df.columns),
+            index=list(df.columns).index(detected_crude) if detected_crude in list(df.columns) else 0,
+            key="crude_inlet_select_v8"
+        )
+        rco_col = None
+        if default_rco_col:
+            rco_col = c2.selectbox(
+                "RCO Recovery Target Column",
+                options=list(df.columns),
+                index=list(df.columns).index(default_rco_col),
+                key="rco_target_select_v8"
             )
 
-            active_cot_col = cot_avg_col if use_cot_transfer else (cot_max_col if cot_max_col != "None" else 'cot_degC')
-            baseline_stats = {
-                'mean_cot': float(valid_df[active_cot_col].mean()) if active_cot_col in valid_df.columns else 350.0,
-                'mean_p': float(valid_df['flash_zone_p_kgcm2'].mean()) if 'flash_zone_p_kgcm2' in valid_df.columns else 1.50,
-                'mean_steam': float(valid_df['stripping_steam_flow'].mean()) if 'stripping_steam_flow' in valid_df.columns else 15.0,
-                'mean_api': float(valid_df['crude_api'].mean()) if 'crude_api' in valid_df.columns else 34.0,
-                'mean_rco_rec_360': float(valid_df[rco_col].mean()) if (rco_col and rco_col in valid_df.columns) else 6.60,
-                'mean_cot_skew': cot_estimator_dict["mean_skew"] if cot_estimator_dict else 0.0
-            }
+        # Option to link standalone Stage 1 COT Ridge model
+        has_saved_cot = os.path.exists(COT_MODEL_FILE)
+        attach_cot_est = st.checkbox(
+            "Attach saved Stage 1 COT_max → COT_avg Ridge estimator (from Tab 1A)",
+            value=has_saved_cot,
+            disabled=not has_saved_cot,
+            key="attach_cot_chk_v8"
+        )
 
-            scaler_yields = StandardScaler()
-            X_scaled = scaler_yields.fit_transform(X_tr)
-            
-            ml_yield_model = MultiOutputRegressor(LGBMRegressor(n_estimators=300, learning_rate=0.03, random_state=42))
-            ml_yield_model.fit(X_scaled, yf_tr)
-            
-            logits = np.log(np.clip(yf_tr.values, 1e-4, 1.0))
-            linear_reg = Ridge(alpha=1.0)
-            linear_reg.fit(X_scaled, logits)
+        save_as_protected = False
+        model_tag = "guest_model"
+        if st.session_state["authenticated"]:
+            st.divider()
+            c_save1, c_save2 = st.columns([1, 2])
+            save_as_protected = c_save1.checkbox("Save model into my protected private vault", value=True)
+            if save_as_protected:
+                model_tag = c_save2.text_input("Protected Model Tag", value=f"{st.session_state['username']}_v1")
 
-            yield_model_dict = {
-                'scaler': scaler_yields,
-                'ml_model': ml_yield_model,
-                'linear_reg': linear_reg,
-                'flow_targets': flow_cols,
-                'baseline_stats': baseline_stats
-            }
+        if st.button("🚀 Train Yield & RCO Digital Twin", type="primary", key="btn_train_twin"):
+            with st.spinner("Training 6-Cut Yield, Tower State, and RCO Recovery engines..."):
+                linked_cot_estimator = joblib.load(COT_MODEL_FILE) if (attach_cot_est and has_saved_cot) else None
 
-            scaler_states = StandardScaler()
-            model_states = MultiOutputRegressor(LGBMRegressor(n_estimators=300, learning_rate=0.03, random_state=42))
-            model_states.fit(scaler_states.fit_transform(X_tr), ys_tr)
+                needed_cols = []
+                for c in (input_cols + flow_cols + state_cols + [crude_col] + ([rco_col] if rco_col else [])):
+                    if c and c not in needed_cols and c in df.columns:
+                        needed_cols.append(c)
 
-            if rco_col and rco_col in valid_df.columns:
-                rco_model, rco_feats, rco_bounds, rco_r2 = build_and_fit_rco_model(valid_df[effective_input_cols], valid_df[rco_col])
-            else:
-                rco_model, rco_feats, rco_bounds, rco_r2 = build_and_fit_rco_model(valid_df[effective_input_cols], pd.Series([6.6]*len(valid_df)))
+                clean_df = df.loc[:, ~df.columns.duplicated()].copy().reset_index(drop=True)
+                clean_df = clean_df[needed_cols].apply(pd.to_numeric, errors='coerce').dropna().reset_index(drop=True)
 
-            last_inputs_snapshot = valid_df[effective_input_cols].iloc[0].to_dict()
-            if use_cot_transfer:
-                last_inputs_snapshot[cot_max_col] = float(valid_df[cot_max_col].iloc[0])
+                crude_series = clean_df[crude_col]
+                if isinstance(crude_series, pd.DataFrame):
+                    crude_series = crude_series.iloc[:, 0]
 
-            pipeline = {
-                "yield_model_dict": yield_model_dict,
-                "rco_model": rco_model,
-                "rco_feats": rco_feats,
-                "rco_bounds": rco_bounds,
-                "rco_r2": rco_r2,
-                "model_states": model_states,
-                "scaler_states": scaler_states,
-                "input_cols": effective_input_cols,
-                "flow_targets": flow_cols,
-                "state_targets": state_cols,
-                "crude_col": crude_col,
-                "rco_col": rco_col,
-                "cot_estimator": cot_estimator_dict,
-                "baseline_stats": baseline_stats,
-                "training_rows": len(valid_df),
-                "last_known_inputs": last_inputs_snapshot
-            }
+                total_out = clean_df[flow_cols].sum(axis=1)
+                imbalance = np.abs(total_out - crude_series) / crude_series.replace(0, np.nan)
+                valid_mask = imbalance.fillna(1.0) < 0.05
+                valid_df = clean_df[valid_mask].copy().reset_index(drop=True)
 
-            if save_as_protected and st.session_state["authenticated"]:
-                timestamp_str = datetime.now().strftime("%Y%m%d_%H%M%S")
-                save_path = f"models/protected_{st.session_state['username']}_{timestamp_str}.pkl"
-                joblib.dump(pipeline, save_path)
-                
-                conn = get_db_connection()
-                conn.execute('''
-                    INSERT INTO protected_models (username, model_tag, model_path, training_rows, created_at)
-                    VALUES (?, ?, ?, ?, ?)
-                ''', (st.session_state["username"], model_tag, save_path, len(valid_df), datetime.now()))
-                conn.commit()
-                conn.close()
+                if valid_df.empty:
+                    st.error("❌ Mass balance error: Cleaned data does not close within ±5% tolerance.")
+                    st.stop()
 
-                sync_file_to_github(save_path, save_path, f"Auto-sync: Protected model {model_tag}")
-                sync_file_to_github(DB_PATH, DB_PATH, f"Auto-sync: Registered protected model {model_tag}")
-                st.success(f"🔒 6-Cut model (with LPG) saved to your vault as `{model_tag}`! RCO Training R² = {rco_r2:.3f}")
-            else:
-                joblib.dump(pipeline, GUEST_MODEL_FILE)
-                sync_file_to_github(GUEST_MODEL_FILE, GUEST_MODEL_FILE, "Auto-sync: Updated 6-cut guest model with LPG")
-                st.success(f"🌐 6-Cut digital twin calibrated and synced. RCO Model R² = {rco_r2:.3f}")
-
-            if cot_estimator_dict is not None:
-                st.info(
-                    f"🔥 **Stage 1 Ridge Pass Estimator Calibrated:** Maps `{cot_max_col}` $\\rightarrow$ `{cot_avg_col}` "
-                    f"(Fit R² = **{cot_ridge_r2:.3f}**, Mean 8-Pass Skew = **{cot_estimator_dict['mean_skew']:.2f} °C**). "
-                    f"During prediction, enter `{cot_max_col}` and the twin will automatically estimate `{cot_avg_col}` first."
+                yield_targets = valid_df[flow_cols].div(crude_series[valid_mask].values, axis=0)
+                X_tr, X_te, yf_tr, yf_te, ys_tr, ys_te = train_test_split(
+                    valid_df[input_cols], yield_targets, valid_df[state_cols], test_size=0.15, random_state=42
                 )
+
+                active_cot_col = next((c for c in input_cols if 'cot' in c.lower()), 'cot_degC')
+                baseline_stats = {
+                    'mean_cot': float(valid_df[active_cot_col].mean()) if active_cot_col in valid_df.columns else 350.0,
+                    'mean_p': float(valid_df['flash_zone_p_kgcm2'].mean()) if 'flash_zone_p_kgcm2' in valid_df.columns else 1.50,
+                    'mean_steam': float(valid_df['stripping_steam_flow'].mean()) if 'stripping_steam_flow' in valid_df.columns else 15.0,
+                    'mean_api': float(valid_df['crude_api'].mean()) if 'crude_api' in valid_df.columns else 34.0,
+                    'mean_rco_rec_360': float(valid_df[rco_col].mean()) if (rco_col and rco_col in valid_df.columns) else 6.60,
+                    'mean_cot_skew': linked_cot_estimator["mean_skew"] if linked_cot_estimator else 0.0
+                }
+
+                scaler_yields = StandardScaler()
+                X_scaled = scaler_yields.fit_transform(X_tr)
+
+                ml_yield_model = MultiOutputRegressor(LGBMRegressor(n_estimators=300, learning_rate=0.03, random_state=42))
+                ml_yield_model.fit(X_scaled, yf_tr)
+
+                logits = np.log(np.clip(yf_tr.values, 1e-4, 1.0))
+                linear_reg = Ridge(alpha=1.0)
+                linear_reg.fit(X_scaled, logits)
+
+                yield_model_dict = {
+                    'scaler': scaler_yields,
+                    'ml_model': ml_yield_model,
+                    'linear_reg': linear_reg,
+                    'flow_targets': flow_cols,
+                    'baseline_stats': baseline_stats
+                }
+
+                scaler_states = StandardScaler()
+                model_states = MultiOutputRegressor(LGBMRegressor(n_estimators=300, learning_rate=0.03, random_state=42))
+                model_states.fit(scaler_states.fit_transform(X_tr), ys_tr)
+
+                if rco_col and rco_col in valid_df.columns:
+                    rco_model, rco_feats, rco_bounds, rco_r2 = build_and_fit_rco_model(valid_df[input_cols], valid_df[rco_col])
+                else:
+                    rco_model, rco_feats, rco_bounds, rco_r2 = build_and_fit_rco_model(valid_df[input_cols], pd.Series([6.6]*len(valid_df)))
+
+                pipeline = {
+                    "yield_model_dict": yield_model_dict,
+                    "rco_model": rco_model,
+                    "rco_feats": rco_feats,
+                    "rco_bounds": rco_bounds,
+                    "rco_r2": rco_r2,
+                    "model_states": model_states,
+                    "scaler_states": scaler_states,
+                    "input_cols": input_cols,
+                    "flow_targets": flow_cols,
+                    "state_targets": state_cols,
+                    "crude_col": crude_col,
+                    "rco_col": rco_col,
+                    "cot_estimator": linked_cot_estimator,
+                    "baseline_stats": baseline_stats,
+                    "training_rows": len(valid_df),
+                    "last_known_inputs": valid_df[input_cols].iloc[0].to_dict()
+                }
+
+                if save_as_protected and st.session_state["authenticated"]:
+                    timestamp_str = datetime.now().strftime("%Y%m%d_%H%M%S")
+                    save_path = f"models/protected_{st.session_state['username']}_{timestamp_str}.pkl"
+                    joblib.dump(pipeline, save_path)
+
+                    conn = get_db_connection()
+                    conn.execute('''
+                        INSERT INTO protected_models (username, model_tag, model_path, training_rows, created_at)
+                        VALUES (?, ?, ?, ?, ?)
+                    ''', (st.session_state["username"], model_tag, save_path, len(valid_df), datetime.now()))
+                    conn.commit()
+                    conn.close()
+
+                    sync_file_to_github(save_path, save_path, f"Auto-sync: Protected model {model_tag}")
+                    sync_file_to_github(DB_PATH, DB_PATH, f"Auto-sync: Registered protected model {model_tag}")
+                    st.success(f"🔒 6-Cut model saved to your vault as `{model_tag}`! RCO Training R² = {rco_r2:.3f}")
+                else:
+                    joblib.dump(pipeline, GUEST_MODEL_FILE)
+                    sync_file_to_github(GUEST_MODEL_FILE, GUEST_MODEL_FILE, "Auto-sync: Updated 6-cut guest model")
+                    st.success(f"🌐 6-Cut digital twin calibrated and synced. RCO Model R² = {rco_r2:.3f}")
+
+                if linked_cot_estimator:
+                    st.info(
+                        f"🔗 Linked Stage 1 COT Estimator: `{linked_cot_estimator['cot_max_col']}` → `{linked_cot_estimator['cot_avg_col']}` "
+                        f"(R² = **{linked_cot_estimator['r2']:.3f}**)"
+                    )
 
 # ==============================================================================
 # PAGE 2: REAL-TIME YIELD & AUTONOMOUS QUALITY PREDICTION
